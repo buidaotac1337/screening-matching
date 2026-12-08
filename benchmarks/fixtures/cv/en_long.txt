@@ -1,0 +1,77 @@
+VU DUC THANG
+Senior DevOps / Site Reliability Engineer
+Ho Chi Minh City, Vietnam  •  thang.vu.sre@example.com  •  +84 909 333 444  •  github.com/example-thang
+
+PROFESSIONAL SUMMARY
+Site reliability engineer with 9 years in operations and platform engineering for SaaS, gaming and fintech.
+I design reliable infrastructure on AWS and on-premise Kubernetes, build developer platforms and lead incident
+response. Strong believer in automation, measurable SLOs and blameless post-mortems.
+
+CORE COMPETENCIES
+Cloud: AWS (EKS, EC2, RDS, Aurora, S3, CloudFront, IAM, VPC, Route 53), Azure (AKS, basic)
+Containers & orchestration: Kubernetes, Docker, containerd, Helm, Kustomize, Istio service mesh
+Infrastructure as code: Terraform, Terragrunt, Ansible, Packer, Pulumi (basic)
+CI/CD: GitLab CI, GitHub Actions, Jenkins, Argo CD, Argo Rollouts, Spinnaker (legacy)
+Observability: Prometheus, Thanos, Grafana, Loki, Tempo, ELK stack, Datadog, PagerDuty
+Databases & messaging: PostgreSQL, MySQL, MongoDB, Redis, Kafka, RabbitMQ, NATS
+Programming & scripting: Go, Python, Bash, a little Rust
+Security: Vault, cert-manager, OPA Gatekeeper, Trivy, Falco, CIS benchmarks, SOC 2 evidence
+Practices: SRE (SLI/SLO/error budgets), chaos engineering, capacity planning, FinOps
+
+EXPERIENCE
+
+Lead Site Reliability Engineer — Orbit Payments Pte. Ltd. (remote, Singapore HQ)
+February 2022 – Present
+• Own reliability of the card-processing platform (99.99% SLO, 3,000 transactions per second at peak).
+• Designed multi-region active-passive architecture on AWS with Aurora Global Database and automated failover.
+• Built an internal developer platform on EKS: golden-path templates, Argo CD, Backstage service catalog.
+• Reduced mean time to recovery from 47 to 12 minutes with runbooks, alert tuning and on-call training.
+• Introduced chaos experiments (Litmus) and quarterly game days; led 30+ post-mortems.
+• Cut AWS spend by 28% via Karpenter, Graviton instances, savings plans and rightsizing dashboards.
+• Mentor four SREs; run the hiring loop for platform roles.
+
+Senior DevOps Engineer — Nebula Games Studio
+June 2019 – January 2022
+• Operated game backends for three mobile titles (peak 400k concurrent players).
+• Migrated from self-managed VMs to Kubernetes (kubeadm on bare metal, later EKS).
+• Wrote Terraform modules and Ansible roles used by six teams; enforced policies with OPA.
+• Built log pipeline with Fluent Bit, Kafka and Elasticsearch handling 2 TB/day.
+• Automated load tests with k6 before every major event; capacity planning for launch days.
+
+DevOps Engineer — Saigon Cloud Solutions JSC
+August 2017 – May 2019
+• Managed CI/CD for 40 microservices using Jenkins pipelines and Docker.
+• Set up Prometheus and Grafana monitoring, replacing Nagios.
+• Maintained PostgreSQL replication and backups (pgBackRest), MongoDB replica sets.
+
+System Administrator — Mekong Telecom Services
+July 2015 – July 2017
+• Administered 200+ Linux servers (CentOS, Ubuntu), VMware vSphere and Cisco network equipment.
+• Wrote Bash and Python scripts for provisioning and log rotation; on-call rotation 24/7.
+
+SELECTED PROJECTS
+Zero-downtime database migration (2023): moved 6 TB PostgreSQL cluster to Aurora with logical replication and
+dual writes; no customer-visible downtime. Stack: PostgreSQL, AWS DMS, Go tooling, Terraform.
+
+Kubernetes cost dashboard (2022): open-sourced a small Go service that attributes cluster cost to teams using
+Prometheus metrics and AWS Cost and Usage Reports.
+
+Secrets management rollout (2020): introduced HashiCorp Vault with Kubernetes auth for 25 services and removed
+plaintext secrets from repositories.
+
+EDUCATION
+Bachelor of Engineering in Computer Networks — Ho Chi Minh City University of Technology, 2015
+
+CERTIFICATIONS
+Certified Kubernetes Administrator (CKA), 2020
+Certified Kubernetes Security Specialist (CKS), 2022
+AWS Certified DevOps Engineer – Professional, 2021
+HashiCorp Certified: Terraform Associate, 2020
+
+TALKS AND COMMUNITY
+• Speaker, Cloud Native Saigon meetup 2023 — "Error budgets in practice"
+• Organizer of a local SRE reading group (monthly)
+
+LANGUAGES
+Vietnamese — native
+English — professional working proficiency (IELTS 7.5)

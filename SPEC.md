@@ -18,7 +18,7 @@ Ký hiệu: **[GIẢ ĐỊNH]** là số liệu nghe từ phía khách, chưa x�
 3. **M–N giải chính xác** bằng min-cost flow. Metaheuristic chỉ dùng khi có ràng buộc phụ mà solver chính xác không xử lý kịp.
 4. **Dữ liệu tổng hợp hai lớp, có ground truth.** Thay các metric "đúng sẵn theo cấu trúc" bằng metric độ chính xác (F1, NDCG, Recall).
 5. **Benchmark dạng ablation:** bật/tắt từng thứ (grammar, prefix cache, prompt) thay vì so 3 cấu hình gộp.
-6. **Môi trường:** Windows + AMD RX 9060 XT 16GB, nên chỉ dùng llama.cpp (Vulkan/HIP) và bỏ vLLM.
+6. **Môi trường:** Windows + AMD RX 9060 XT 16GB, nên chỉ dùng llama.cpp (Vulkan) và bỏ vLLM.
 7. **Model:** so sánh nhiều model (bake-off) thay vì pin cứng Qwen2.5-3B.
 8. **Chuẩn hóa kỹ năng** là một bước riêng, chạy tất định, không ép bằng enum lớn trong GBNF.
 9. **Tái lập:** cache key riêng cho từng bước, manifest đầy đủ, hai chế độ chạy là audit và throughput.
@@ -54,7 +54,7 @@ Cả 3 tầng được điều phối qua một **BPMN simulator**, để sau n�
 ### 1.3 Môi trường
 
 - Windows 11, **AMD Radeon RX 9060 XT 16GB** (RDNA4). Không có CUDA.
-- Inference: **llama.cpp server**. Có hai backend cần so sánh: **Vulkan** (bản build sẵn) và **HIP/ROCm** ([KIỂM TRA] Windows đã hỗ trợ RDNA4 chưa).
+- Inference: **llama.cpp server**, backend **Vulkan** (bản build sẵn, ghim build trong `configs/runtime.toml`). Máy có thêm iGPU Intel nên luôn ghim thiết bị (`--device Vulkan0`). HIP/ROCm không đo trong PoC.
 - Không dùng vLLM trong PoC. Lý do: vLLM không chạy native trên Windows, và chế độ batch-invariant của nó cần GPU NVIDIA hoặc AMD Instinct.
 - Python 3.11+ và SQLite. Ghi version SQLite vào manifest. Nên dùng SQLite ≥ 3.51.3, bản có vá một lỗi hỏng WAL hiếm gặp; [KIỂM TRA] `sqlite3.sqlite_version` của Python trên máy.
 
@@ -118,7 +118,7 @@ flowchart LR
 | T2 | Chấm heuristic trên IR đã chuẩn hóa | Có (CV nào chưa trích xuất sẽ được đưa vào hàng đợi lazy) | Lưu top 500/JD vào `match_topk` |
 | T3 | Rerank (tùy chọn), sinh giải thích, đưa cho recruiter duyệt | Tùy chọn | Hiển thị top 50 |
 
-Tất cả tham số K và cửa sổ thời gian nằm trong `configs/matching.yaml`.
+Tất cả tham số K và cửa sổ thời gian nằm trong `configs/matching.toml`.
 
 ### 2.2 Ba luồng
 
@@ -134,7 +134,7 @@ Tất cả tham số K và cửa sổ thời gian nằm trong `configs/matching.
 - Kho cũ được **backfill theo thứ tự ưu tiên**: CV mới hơn làm trước. CV cũ hơn cửa sổ T0 chỉ được trích xuất **lazy**, khi lọt qua T1 của một JD.
 - PoC phải đưa ra **dự báo thời gian backfill** dựa trên throughput đo được (§5.2, §10.3).
 
-**Chính sách trích xuất lazy** (tham số trong `matching.yaml`). Điểm nghẽn B2 ở §10:
+**Chính sách trích xuất lazy** (tham số trong `matching.toml`). Điểm nghẽn B2 ở §10:
 
 - T0 mặc định **chỉ lấy cửa sổ gần đây**. Kho cũ chỉ được tìm khi recruiter yêu cầu rõ (`include_archive=true`).
 - Mỗi JD được trích xuất lazy tối đa `lazy_cap_per_jd` CV (mặc định 200), chọn theo thứ tự hạng BM25.
@@ -154,11 +154,15 @@ screening-matching/
 ├── pyproject.toml, uv.lock      # Môi trường khóa bằng uv; task `uv run poe check`
 ├── tools/                       # Script kiểm tra quy ước, hook commit-msg
 ├── configs/
-│   ├── manifest.json            # Pin toàn bộ version/hash (§4I)
-│   ├── matching.yaml            # K của phễu, cửa sổ T0, lazy_cap_per_jd, cap mặc định, chính sách M–N
-│   ├── scheduler.yaml           # Độ ưu tiên hàng đợi, số slot, ngưỡng CV dài
-│   ├── scoring_weights.yaml     # Trọng số heuristic (có version)
-│   ├── generator.yaml           # Tham số sinh dữ liệu: quy mô, tỷ lệ VN/EN, mức nhiễu, seed
+│   ├── manifest.json            # SINH RA (không commit): pin version/hash của lần chạy (§4I)
+│   ├── local.toml               # Không commit: đường dẫn model/binary của máy (mẫu: local.example.toml)
+│   ├── models.toml              # Model GGUF ghim repo, revision, sha256
+│   ├── runtime.toml             # Build llama.cpp, thiết bị, chế độ audit/throughput, sampling
+│   ├── capacity.toml            # Kế hoạch đo M0 và tham số ngân sách §10.3
+│   ├── matching.toml            # K của phễu, cửa sổ T0, lazy_cap_per_jd, cap mặc định, chính sách M–N
+│   ├── scheduler.toml           # Độ ưu tiên hàng đợi, số slot, ngưỡng CV dài
+│   ├── scoring_weights.toml     # Trọng số heuristic (có version)
+│   ├── generator.toml           # Tham số sinh dữ liệu: quy mô, tỷ lệ VN/EN, mức nhiễu, seed
 │   ├── ir_schema.json           # JSON Schema của IR (nguồn gốc duy nhất)
 │   ├── schema.gbnf              # SINH TỰ ĐỘNG từ ir_schema.json, không sửa tay
 │   ├── prompts/extract_v1.txt   # Prompt trích xuất (phần prefix cố định)
@@ -196,7 +200,7 @@ screening-matching/
 │   ├── bench_extract.py         # Ablation trích xuất (§5.2)
 │   ├── eval_extract.py          # F1 theo trường (§5.1)
 │   ├── eval_matching.py         # NDCG/Recall/MAP (§5.3)
-│   ├── load/search.k6.js        # Open-loop load test (§5.4)
+│   ├── load_search.py           # Open-loop load test, Python (§5.4)
 │   ├── bench_assign.py          # M–N (§5.5)
 │   ├── bench_ingest_n1.py       # N–1 (§5.6)
 │   ├── bench_cache.py           # Độ tươi + invalidation (§5.7)
@@ -218,7 +222,7 @@ screening-matching/
 
 ### 4A. Dữ liệu tổng hợp hai lớp
 
-**Nguyên tắc:** sinh **hồ sơ có cấu trúc trước** (đây là ground truth), rồi mới render ra văn bản. Mọi bước ngẫu nhiên đều dùng seed trong `generator.yaml`.
+**Nguyên tắc:** sinh **hồ sơ có cấu trúc trước** (đây là ground truth), rồi mới render ra văn bản. Mọi bước ngẫu nhiên đều dùng seed trong `generator.toml`.
 
 | Lớp | Quy mô | Nội dung | Dùng để |
 |---|---|---|---|
@@ -279,7 +283,7 @@ Bật `PRAGMA journal_mode=WAL`. Mọi bảng tra cứu nóng đều có index p
 
 ### 4C. Trích xuất bằng SLM
 
-**Engine:** `llama-server`. Agent chạy `llama-bench` cho cả Vulkan và HIP, ghi lại backend nhanh hơn.
+**Engine:** `llama-server`, backend Vulkan (§1.3). Model GGUF nằm ngoài repo (`models_dir` trong `configs/local.toml`) và được kiểm sha256 trước mỗi lần chạy.
 
 **Bake-off model:** chạy trên tập dev của lớp T (≥300 CV, chia đều VN/EN):
 
@@ -288,8 +292,9 @@ Bật `PRAGMA journal_mode=WAL`. Mọi bảng tra cứu nóng đều có index p
 | Qwen2.5-3B-Instruct | Baseline của v1 |
 | Qwen3-4B-Instruct-2507 | Attention chuẩn, ít rủi ro với prefix cache |
 | Qwen3.5-4B, Qwen3.5-2B | **Tắt thinking**. [KIỂM TRA] llama.cpp đã hỗ trợ kiến trúc hybrid (Gated DeltaNet) chưa, và prefix cache có hoạt động không |
+| Qwen3.5-9B | Trần chất lượng; M0 đo được ~½ thông lượng của bản 4B (§10.5) |
 
-Mỗi model chạy ở hai mức lượng tử **Q4_K_M và Q8_0**. Chọn model theo F1 (§5.1), có tính đến throughput.
+PoC chỉ dùng lượng tử **Q4_K_M**: mục tiêu là cho thấy SLM lượng tử thấp chạy được trên GPU phổ thông. Chọn model theo F1 (§5.1), có tính đến throughput.
 
 **Ép định dạng:**
 
@@ -330,7 +335,7 @@ Mỗi model chạy ở hai mức lượng tử **Q4_K_M và Q8_0**. Chọn model
 
 - Thử KV cache `q8_0` (`--cache-type-k/--cache-type-v`) và đo ảnh hưởng lên F1.
 - Số slot mặc định lấy từ đo M0 (§10.4).
-- CV dài hơn ngưỡng trong `scheduler.yaml` (ví dụ > 2.500 token) đi vào **hàng đợi riêng** chạy trên một instance ít slot hơn, để không phải tăng `n_ctx` cho mọi slot.
+- CV dài hơn ngưỡng trong `scheduler.toml` (ví dụ > 2.500 token) đi vào **hàng đợi riêng** chạy trên một instance ít slot hơn, để không phải tăng `n_ctx` cho mọi slot.
 
 ### 4D. Chuẩn hóa kỹ năng
 
@@ -350,7 +355,7 @@ Lưu cả `raw` và `canonical_id`. Taxonomy là **danh sách skill IT nội b�
 
 **Scoring view:** chỉ chấm trên `ir_scoring`. Danh sách trường cấm nằm ở §4K.
 
-**Heuristic T2** (trọng số trong `scoring_weights.yaml`):
+**Heuristic T2** (trọng số trong `scoring_weights.toml`):
 
 - **Cổng must-have:** thiếu must-have thì điểm = 0, hoặc trừ theo cấu hình.
 - Độ phủ nice-to-have.
@@ -446,7 +451,7 @@ Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gi
 - Mỗi job có `idempotency_key = extract_key` (hoặc `match_key`).
 - Mọi lệnh gọi HTTP đều có **timeout tường minh**. Flowable HTTP Task mặc định không có timeout.
 
-**Hàng đợi ưu tiên cho GPU** (điểm nghẽn B4). llama-server không có độ ưu tiên, nên worker trích xuất tự lấy job theo thứ tự topic (cấu hình trong `scheduler.yaml`):
+**Hàng đợi ưu tiên cho GPU** (điểm nghẽn B4). llama-server không có độ ưu tiên, nên worker trích xuất tự lấy job theo thứ tự topic (cấu hình trong `scheduler.toml`):
 
 1. `cv-extract-new` (CV mới)
 2. `cv-extract-lazy` (lazy theo JD)
@@ -481,7 +486,7 @@ Backfill chỉ chiếm slot khi hai hàng đợi trên rỗng. Số job đang ch
   "schema": {"ir_schema_sha256": "<hash>", "gbnf_sha256": "<hash>", "llguidance": false},
   "normalization": {"alias_sha256": "<hash>", "skills_master_sha256": "<hash>",
                     "embedding_model": "<id>", "embedding_sha256": "<hash>", "threshold": 0.0},
-  "matching": {"weights_sha256": "<hash>", "matcher_git_sha": "<sha>", "matching_yaml_sha256": "<hash>"},
+  "matching": {"weights_sha256": "<hash>", "matcher_git_sha": "<sha>", "matching_toml_sha256": "<hash>"},
   "parser": {"pdf": "<lib==ver>", "docx": "<lib==ver>"},
   "data": {"generator_sha256": "<hash>", "dataset_seed": 42, "scale": "S-400k/T-5k"},
   "sqlite_version": "<x.y.z>",
@@ -610,7 +615,7 @@ Mọi kết quả ghi vào `benchmarks/results/*.json`, luôn kèm `manifest_has
 Ma trận chạy:
 
 - Mỗi arm × concurrency `-np` ∈ {1, 2, 4, 8}.
-- Kèm thêm: backend (Vulkan/HIP) × lượng tử (Q4_K_M/Q8_0) × model trong bake-off.
+- Kèm thêm: so sánh các model trong bake-off (Vulkan, Q4_K_M).
 
 Metric:
 
@@ -638,13 +643,13 @@ Metric:
 
 ### 5.4 Độ trễ online
 
-- Dùng **open-loop**: k6 `constant-arrival-rate` (hoặc wrk2 `-R`), chống coordinated omission.
+- Dùng **open-loop**: bộ sinh tải Python (`benchmarks/load_search.py`, asyncio + httpx) phát request theo lịch cố định (constant arrival rate, khoảng cách Poisson có seed), đo latency từ **thời điểm theo lịch** chứ không từ lúc gửi thật, để chống coordinated omission. Không cài thêm k6/wrk2.
 - Warm-up được loại khỏi kết quả. Mỗi mức tải chạy ≥60 giây, ≥10.000 request; lặp 3 lần.
 - Quét nhiều mức RPS để tìm điểm gãy; vẽ đường latency–throughput.
 - p50/p95/p99 cho 1–N (K = 10/50/100, có và không có filter) và N–1.
 - Quy mô lớp S: 5k / 50k / 400k.
 - Báo cáo **thời gian DB** và **tổng thời gian end-to-end** riêng.
-- k6 phải chạy tách biệt với server (máy khác, hoặc giới hạn CPU affinity cho từng bên), để công cụ đo không làm méo p99. Ghi cấu hình này vào kết quả.
+- Bộ sinh tải phải chạy tách biệt với server (máy khác, hoặc giới hạn CPU affinity cho từng bên), để công cụ đo không làm méo p99. Ghi cấu hình này vào kết quả.
 - Thêm baseline "không cache": chấm trực tiếp T2 trên top T1.
 
 ### 5.5 M–N
@@ -699,7 +704,7 @@ Tạo **cặp CV phản thực**: hai CV giống hệt nhau, chỉ khác một t
 3. **Độ chính xác:** §5.1, §5.3, kết quả bake-off model.
 4. **Hiệu năng:** §5.2 (kèm dự báo backfill), §5.4, §5.5, §5.6, §5.7.
 5. **Công bằng và tuân thủ:** §5.8; tự phân loại rủi ro theo Luật AI 134/2025 kèm lý do; thông báo dùng AI; TTL lưu trữ.
-6. **Phần cứng, phiên bản và năng lực:** trích từ manifest; bảng ngân sách §10.3 tính lại từ `results/capacity.json`.
+6. **Phần cứng, phiên bản và năng lực:** trích từ manifest; bảng ngân sách §10.3 tính lại từ `benchmarks/results/capacity.json`.
 7. **Integration checklist** (§7) và **rủi ro / giả định chưa kiểm chứng** (§9).
 
 Mọi số liệu trong file sinh ra đều phải lấy từ kết quả đo. Không điền tay.
@@ -745,11 +750,11 @@ Mọi số liệu trong file sinh ra đều phải lấy từ kết quả đo. K
 
 | Mốc | Nội dung | Điều kiện xong |
 |---|---|---|
-| M0 | Khung repo, `manifest.json` và script tính hash, schema SQLite, **đo năng lực (§10.4)** | `pytest` xanh; manifest sinh tự động; có `results/capacity.json` và chốt mặc định model, lượng tử, số slot, `lazy_cap_per_jd` |
+| M0 | Khung repo, `manifest.json` và script tính hash, schema SQLite, **đo năng lực (§10.4)** | `pytest` xanh; manifest sinh tự động; có `benchmarks/results/capacity.json` và chốt mặc định model, số slot, `lazy_cap_per_jd` |
 | M1 | Bộ sinh dữ liệu lớp S (5k → 400k) và lớp T (3–5k PDF/DOCX), ground truth, nhãn liên quan | Tạo lại từ seed cho ra đúng cùng hash dữ liệu |
 | M2 | Parse, trích xuất, validate, chuẩn hóa; golden set; bake-off model | Có kết quả §5.1, §5.2, §5.9 |
 | M3 | Phễu T0–T2, heuristic, `match_topk`, N–1, M–N | Có kết quả §5.3, §5.5, §5.6 |
-| M4 | Search API, k6 open-loop | Có kết quả §5.4, §5.7 |
+| M4 | Search API, load test open-loop (Python) | Có kết quả §5.4, §5.7 |
 | M5 | BPMN simulator, 3 process, recruiter mock | Chạy end-to-end cả 3 process; job lỗi vào dead-letter đúng |
 | M6 | Bias test, `build_design_draft.py` | Có §5.8; `DESIGN_DRAFT.md` sinh ra đầy đủ |
 | M7 | Demo UI (§4L): 6 màn hình, SSE, kịch bản "Một ngày làm việc", chế độ replay | Chạy trọn kịch bản mặc định từ UI không lỗi, cả với GPU lẫn replay; mọi lần mở danh tính có trong `audit_log` |
@@ -761,7 +766,7 @@ M7 có thể bắt đầu song song sau M5. M7 không được chặn hay làm c
 ## 9. Rủi ro và giả định chưa kiểm chứng
 
 - Các số 400k CV, 200 CV/ngày, 2.000 CV/tháng là **nghe từ khách, chưa xác nhận**.
-- Hỗ trợ HIP/ROCm cho RDNA4 trên Windows, và hiệu năng Vulkan của llama.cpp trên RX 9060 XT: **phải đo**.
+- Hiệu năng Vulkan của llama.cpp trên RX 9060 XT: đo ở M0 (§10.4). HIP/ROCm không nằm trong PoC.
 - Mức hỗ trợ của llama.cpp với kiến trúc Qwen3.5 (hybrid) và prefix cache trên kiến trúc này: **phải kiểm tra**.
 - llama.cpp không có chế độ batch-invariant. Chế độ `throughput` có thể cho output khác nhau giữa các lần chạy; đây là hành vi đã biết.
 - Kết quả "Qwen3-0.6B fine-tune vượt Qwen3-4B zero-shot" (arXiv 2510.09722) là **preprint**. Fine-tune để giai đoạn 2.
@@ -835,10 +840,39 @@ Ký hiệu: `R` là số CV/phút đo được ở số slot tối ưu; `N_win` 
 
 Bước này chạy **trước khi viết pipeline**, dùng `benchmarks/bench_capacity.py`. Nó đo:
 
-1. Decode tok/s và prefill tok/s ở `-np` ∈ {1, 2, 4, 8}, với Vulkan và HIP, Q4_K_M và Q8_0.
+1. Decode tok/s và prefill tok/s ở `-np` ∈ {1, 2, 4, 8, 12, 16} (Vulkan, Q4_K_M) bằng `llama-batched-bench`.
 2. Số output token mỗi CV với schema nháp, cho CV ngắn/trung vị/dài, tiếng Việt và tiếng Anh.
-3. VRAM theo số slot và `n_ctx`, với KV cache f16 và q8_0.
+3. VRAM theo số slot và `n_ctx`, với KV cache f16 và q8_0. Đo bằng bộ đếm `GPU Adapter Memory` của Windows (chênh trước/sau khi nạp model); giá trị free của `--list-devices` là tĩnh nên không dùng được.
 4. Chênh TPOT khi bật grammar, theo số slot (đo B5).
 5. Thời gian một truy vấn FTS5 trên 400k text của lớp S (đo B7).
 
-Đầu ra là `results/capacity.json`. Từ đó chốt mặc định cho model, lượng tử, số slot, `lazy_cap_per_jd` và cửa sổ T0, trước khi sang M1.
+Đầu ra là `benchmarks/results/capacity.json` (số đo thô từng mục ở `benchmarks/results/capacity/`, không commit). Kế hoạch đo nằm trong `configs/capacity.toml`; chạy bằng `uv run poe bench-capacity` (tùy chọn `--only <mục>`). Từ đó chốt mặc định cho model, lượng tử, số slot, `lazy_cap_per_jd` và cửa sổ T0, trước khi sang M1.
+
+### 10.5 Kết quả đo M0 (b12633, Vulkan, Q4_K_M, RX 9060 XT)
+
+Số đo thô ở `benchmarks/results/capacity/` (không commit); chạy lại bằng `uv run poe bench-capacity`. Mỗi nhóm CV chỉ có 2–3 mẫu, nên các số output token và tỷ lệ JSON hợp lệ là **chỉ báo**, sẽ đo lại trên tập dev lớp T ở M2.
+
+| Đại lượng | Qwen3-4B-2507 | Qwen3.5-9B |
+|---|---|---|
+| Decode 1 luồng (tok/s) | ~98 | ~52 |
+| Prefill (tok/s) | ~3.800 | ~2.100 |
+| Prompt mỗi CV (token) | ~1.600 | ~1.600 |
+| **Output mỗi CV (token, trung bình)** | **~707** (ngắn ~340–500, dài ~1.000–1.300) | **~831** |
+| CV/phút ở np = 1 / 4 / 8 / 16 | 7,9 / 20,9 / 26,6 / **32,2** | 3,6 / 10,4 / 12,9 / 15,5 |
+| VRAM tăng thêm, KV f16, 6k ctx/slot, np = 1 / 8 / 16 (GB) | 3,4 / 8,5 / 8,7 | 5,3 / 7,0 / 8,1 |
+| JSON hợp lệ không grammar / có grammar | 75–83% / 100% | 100% / 100% |
+| TPOT tăng khi bật grammar, np = 1 / 4 | 0,2% / 7,8% | 0,3% / 3,9% |
+| Tỷ lệ prefix cache hit | 32–49% | 41–49% |
+
+So với ước tính §10.1: output dài gần **gấp đôi** (~700 thay vì ~400 token), nhưng batch bù lại nhiều hơn dự kiến (×4 ở np = 16 so với np = 1). B5 không phải điểm nghẽn ở np ≤ 4. Grammar là bắt buộc với model 4B (25% output không grammar là JSON hỏng).
+
+**FTS5 (B7).** 400k văn bản × 80 từ, **không lọc T0**, OR 8 từ, lấy top 2.000: p50 433 ms, p95 545 ms, p99 634 ms (build 13,6 s, DB 395 MiB). Xác nhận B7: T0 phải lọc trước `MATCH`, và T1 không nằm trên đường online.
+
+**Mặc định đã chốt (trước bake-off M2):**
+
+- Model: `qwen3-4b-2507-q4km` (nhanh gấp đôi bản 9B; chọn lại theo F1 ở M2).
+- `profiles.throughput.n_parallel = 16`: quy tắc là số slot nhỏ nhất đạt ≥ 90% thông lượng cao nhất (`near_max_fraction` trong `configs/capacity.toml`). Ở np = 16 mỗi request chỉ còn ~30 tok/s (~25 s/CV), chấp nhận được vì trích xuất là việc nền.
+- KV cache f16 (vừa VRAM ở np = 16; q8_0 để dành khi tăng ctx).
+- `lazy_cap_per_jd = 200`, cửa sổ T0 = 24 tháng: giữ nguyên.
+
+Bảng §10.3 với R = 32 CV/phút: CV mới hằng ngày ~6 phút; backfill cửa sổ 48k CV ~25 giờ; backfill toàn kho ~207 giờ (~8,6 ngày); lazy một JD ~6 phút; 50 JD cùng lúc ~5,2 giờ (vẫn phải trả kết quả dần).

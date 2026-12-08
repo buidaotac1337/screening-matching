@@ -1,0 +1,22 @@
+PHAM QUOC BAO
+Junior Data Analyst — Da Nang, Vietnam — bao.pham.data@example.com
+
+SUMMARY
+Data analyst with 1.5 years of experience building dashboards and cleaning sales data.
+
+EXPERIENCE
+Data Analyst, Coastline Retail JSC — Jan 2023 to present
+- Built Power BI dashboards for 40 stores; automated weekly reports with Python (pandas)
+- Wrote SQL queries on MS SQL Server; cleaned data in Excel (Power Query)
+
+Intern, Blue Ocean Logistics — Jun 2022 to Dec 2022
+- Data entry checks and simple Excel pivot tables
+
+EDUCATION
+B.Sc. in Information Systems, University of Economics — Da Nang, 2022
+
+SKILLS
+SQL, Python (pandas, matplotlib), Power BI, Excel, Google Sheets
+
+LANGUAGES
+Vietnamese (native), English (IELTS 6.0)

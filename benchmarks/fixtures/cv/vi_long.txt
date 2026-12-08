@@ -1,0 +1,75 @@
+LE HOANG MINH
+Tech Lead / Solution Architect
+Sinh nam 1988 - TP. Ho Chi Minh - minh.le.arch@example.com - 0987 654 321
+LinkedIn: linkedin.com/in/example-minh-le
+
+TOM TAT
+12 nam kinh nghiem trong nganh phan mem, trong do 5 nam o vai tro Tech Lead. Chuyen ve he thong phan tan,
+du lieu lon va nen tang cloud. Da dan dat doi 12 nguoi xay dung nen tang logistics phuc vu 2 trieu don/ngay.
+(Ghi chu: CV duoc go khong dau do loi bo go.)
+
+KINH NGHIEM
+
+[2020/09 - nay] Cong ty CP Giao Van Nhanh Toan Cau (FastShip) - Tech Lead, Platform Team
+ * Thiet ke kien truc event-driven cho he thong dieu phoi don hang: Kafka, Kafka Streams, Debezium (CDC).
+ * Xay dung cac service bang Go (Golang) va Java/Spring Boot; chuan hoa giao tiep bang gRPC + Protobuf.
+ * Chuyen ha tang tu VM sang Kubernetes (GKE), dung Helm, ArgoCD (GitOps), Terraform cho IaC.
+ * Thiet lap observability: OpenTelemetry, Prometheus, Grafana, Loki, Jaeger.
+ * Data platform: BigQuery, Apache Airflow, dbt; dashboard tren Metabase.
+ * Quan ly doi 12 ky su (backend, SRE, data), phong van tuyen dung, lap ke hoach OKR theo quy.
+ * Ket qua: giam 60% do tre dieu phoi p99, chi phi cloud giam 25%/nam.
+
+[2017/03 - 2020/08] Cong ty TNHH Fintech Mat Troi - Senior Software Engineer -> Team Lead
+ * Phat trien vi dien tu: Java 11, Spring Boot, PostgreSQL, Redis Cluster.
+ * Thiet ke luong doi soat giao dich, dam bao idempotency va xu ly loi phan tan (Saga pattern).
+ * Trien khai tren AWS: ECS, RDS, ElastiCache, SQS/SNS, Lambda.
+ * Bao mat: OAuth2/OIDC voi Keycloak, ma hoa du lieu nhay cam, dat chuan PCI DSS.
+ * Tu 2019 lam Team Lead 6 nguoi; ap dung Scrum, code review, pair programming.
+
+[2014/06 - 2017/02] Cong ty CP Phan mem Song Han - Software Engineer
+ * Xay dung he thong ERP cho nha may: C#, .NET Framework 4.5, ASP.NET MVC, SQL Server.
+ * Viet Windows Service dong bo du lieu, toi uu stored procedure.
+ * Frontend bang AngularJS 1.x, sau chuyen sang Angular 4.
+
+[2012/07 - 2014/05] Cong ty TNHH Gia Cong Phan Mem Nhat Viet - Junior Developer (BrSE tap su)
+ * Gia cong cho khach hang Nhat: PHP 5, CodeIgniter, MySQL.
+ * Dich tai lieu dac ta tieng Nhat, giao tiep voi khach hang qua email.
+
+[2011/09 - 2012/06] Tro giang - Khoa CNTT, Truong DH Khoa hoc Tu nhien TP.HCM
+ * Huong dan thuc hanh mon Cau truc du lieu va Giai thuat (C/C++).
+
+DU AN TIEU BIEU
+1. Nen tang dieu phoi tai xe thoi gian thuc (2021-2022)
+   Vai tro: Tech Lead. Cong nghe: Go, Kafka, Redis Geo, PostgreSQL + PostGIS, Kubernetes.
+   Mo ta: ghep tai xe voi don hang trong ban kinh dong, xu ly 5.000 su kien/giay.
+2. He thong du bao thoi gian giao hang (2023)
+   Vai tro: Kien truc su. Cong nghe: Python, scikit-learn, XGBoost, Airflow, BigQuery, Vertex AI.
+   Mo ta: mo hinh du bao ETA, sai so trung binh giam tu 38 phut xuong 14 phut.
+3. Cong thanh toan noi bo (2018)
+   Vai tro: Senior Engineer. Cong nghe: Java, Spring Boot, Kafka, PostgreSQL, Vault.
+
+HOC VAN
+- Thac si He thong thong tin, DH Bach khoa TP.HCM, 2016
+- Cu nhan Khoa hoc May tinh, DH Khoa hoc Tu nhien TP.HCM, 2011
+
+CHUNG CHI
+- AWS Certified Solutions Architect - Professional (2022)
+- Google Cloud Professional Cloud Architect (2023)
+- Certified Kubernetes Administrator - CKA (2021)
+- PMP (2019)
+
+KY NANG
+Ngon ngu lap trinh: Go, Java, Python, C#, TypeScript, SQL, PHP (cu)
+Backend: Spring Boot, gRPC, REST, GraphQL, .NET
+Du lieu: PostgreSQL, MySQL, SQL Server, Redis, Kafka, BigQuery, Airflow, dbt, Elasticsearch
+Cloud & DevOps: AWS, GCP, K8s, Docker, Helm, Terraform, ArgoCD, GitHub Actions, Jenkins
+Kien truc: microservices, event-driven, DDD, CQRS, Saga
+Quan ly: Scrum, OKR, tuyen dung, mentoring
+
+NGOAI NGU
+- Tieng Anh: thanh thao (TOEIC 880)
+- Tieng Nhat: JLPT N3
+
+HOAT DONG KHAC
+- Dien gia tai Vietnam Web Summit 2023: "Kafka trong he thong logistics"
+- Dong gop ma nguon mo cho mot thu vien Go ve rate limiting

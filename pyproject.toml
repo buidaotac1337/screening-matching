@@ -42,6 +42,9 @@ types = { cmd = "mypy", help = "Kiểm tra kiểu tĩnh (strict)" }
 conventions = { cmd = "python -m tools.check_conventions", help = "Độ dài file, cấm barrel" }
 lock-check = { cmd = "uv lock --check", help = "uv.lock khớp với pyproject.toml" }
 test = { cmd = "pytest", help = "Chạy test" }
+migrate = { cmd = "python -m screening_matching.storage.migrate", help = "Áp migration SQLite (mặc định data/mock_db.sqlite)" }
+manifest = { cmd = "python -m screening_matching.repro.cli", help = "Sinh configs/manifest.json; cần --model <id>" }
+bench-capacity = { cmd = "python -m benchmarks.bench_capacity", help = "Đo năng lực M0 (SPEC §10.4), cần GPU" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [
     "lock-check",
@@ -58,7 +61,7 @@ check = { sequence = [
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["src", "tests", "tools"]
+src = ["src", "tests", "tools", "benchmarks"]
 
 [tool.ruff.lint]
 select = [
@@ -98,7 +101,7 @@ select = [
 ]
 
 # Tài liệu dự án dùng gạch nối dài trong "CV–JD", "1–N", "M–N".
-allowed-confusables = ["–"]
+allowed-confusables = ["–", "×"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
@@ -113,7 +116,7 @@ convention = "google"
 ban-relative-imports = "all"
 
 [tool.ruff.lint.isort]
-known-first-party = ["screening_matching", "tools"]
+known-first-party = ["screening_matching", "tools", "benchmarks"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -127,7 +130,7 @@ max-args = 6
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests", "tools"]
+files = ["src", "tests", "tools", "benchmarks"]
 mypy_path = "src"
 explicit_package_bases = true
 warn_unreachable = true

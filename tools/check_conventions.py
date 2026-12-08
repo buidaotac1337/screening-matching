@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from tools.console import use_utf8_output
+from screening_matching.console import use_utf8_output
 
 REPO_ROOT: Final = Path(__file__).resolve().parent.parent
 PYPROJECT: Final = REPO_ROOT / "pyproject.toml"

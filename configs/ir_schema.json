@@ -1,0 +1,70 @@
+{
+  "$comment": "IR v0: bản nháp M0 để đo số token output. Nguồn gốc duy nhất của schema; GBNF sinh từ file này. Chỉ dùng keyword mà converter của llama.cpp hỗ trợ (SPEC §4C).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "identity",
+    "headline",
+    "location",
+    "seniority",
+    "total_experience_years",
+    "experiences",
+    "education",
+    "skills",
+    "languages"
+  ],
+  "properties": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["full_name", "birth_year", "email", "phone"],
+      "properties": {
+        "full_name": {"type": ["string", "null"]},
+        "birth_year": {"type": ["integer", "null"]},
+        "email": {"type": ["string", "null"]},
+        "phone": {"type": ["string", "null"]}
+      }
+    },
+    "headline": {"type": "string"},
+    "location": {"type": ["string", "null"]},
+    "seniority": {
+      "enum": ["intern", "fresher", "junior", "middle", "senior", "lead", "manager", "unknown"]
+    },
+    "total_experience_years": {"type": "number"},
+    "experiences": {
+      "type": "array",
+      "maxItems": 15,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "company", "start", "end", "skills"],
+        "properties": {
+          "title": {"type": "string"},
+          "company": {"type": "string"},
+          "start": {"type": ["string", "null"]},
+          "end": {"type": ["string", "null"]},
+          "skills": {"type": "array", "maxItems": 25, "items": {"type": "string"}}
+        }
+      }
+    },
+    "education": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["degree", "field", "school", "end_year"],
+        "properties": {
+          "degree": {
+            "enum": ["high_school", "college", "bachelor", "engineer", "master", "phd", "certificate", "other"]
+          },
+          "field": {"type": ["string", "null"]},
+          "school": {"type": "string"},
+          "end_year": {"type": ["integer", "null"]}
+        }
+      }
+    },
+    "skills": {"type": "array", "maxItems": 60, "items": {"type": "string"}},
+    "languages": {"type": "array", "maxItems": 10, "items": {"type": "string"}}
+  }
+}

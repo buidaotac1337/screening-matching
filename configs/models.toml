@@ -1,0 +1,51 @@
+# Danh mục model GGUF: nguồn duy nhất cho repo, revision, file và sha256.
+# File model nằm ngoài repo, trong `models_dir` của configs/local.toml.
+# sha256 là LFS oid trên Hugging Face tại đúng `revision`; được kiểm tra trước khi đo hoặc chạy.
+
+[models.qwen3-4b-2507-q4km]
+family = "qwen3"
+repo = "unsloth/Qwen3-4B-Instruct-2507-GGUF"
+revision = "a06e946bb6b655725eafa393f4a9745d460374c9"
+relative_path = "llm/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+sha256 = "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+quant = "Q4_K_M"
+# Bản Instruct-2507 không có chế độ thinking.
+reasoning = false
+
+[models.qwen35-9b-q4km]
+family = "qwen3.5"
+repo = "unsloth/Qwen3.5-9B-GGUF"
+revision = "3885219b6810b007914f3a7950a8d1b469d598a5"
+relative_path = "llm/Qwen3.5-9B-Q4_K_M.gguf"
+sha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+quant = "Q4_K_M"
+# Mặc định bật thinking; pipeline luôn tắt qua cấu hình server.
+reasoning = true
+
+# Ba model dưới đây chỉ dùng cho bake-off ở M2 (SPEC §4C).
+[models.qwen25-3b-q4km]
+family = "qwen2.5"
+repo = "Qwen/Qwen2.5-3B-Instruct-GGUF"
+revision = "7dabda4d13d513e3e842b20f0d435c732f172cbe"
+relative_path = "llm/qwen2.5-3b-instruct-q4_k_m.gguf"
+sha256 = "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
+quant = "Q4_K_M"
+reasoning = false
+
+[models.qwen35-4b-q4km]
+family = "qwen3.5"
+repo = "unsloth/Qwen3.5-4B-GGUF"
+revision = "e87f176479d0855a907a41277aca2f8ee7a09523"
+relative_path = "llm/Qwen3.5-4B-Q4_K_M.gguf"
+sha256 = "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+quant = "Q4_K_M"
+reasoning = true
+
+[models.qwen35-2b-q4km]
+family = "qwen3.5"
+repo = "unsloth/Qwen3.5-2B-GGUF"
+revision = "f6d5376be1edb4d416d56da11e5397a961aca8ae"
+relative_path = "llm/Qwen3.5-2B-Q4_K_M.gguf"
+sha256 = "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+quant = "Q4_K_M"
+reasoning = true

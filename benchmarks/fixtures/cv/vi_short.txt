@@ -1,0 +1,22 @@
+NGUYỄN VĂN AN
+Lập trình viên Frontend | Hà Nội | an.nguyen.dev@example.com | 0901 234 567
+
+MỤC TIÊU
+Phát triển giao diện web hiện đại, muốn trở thành Middle Frontend trong 2 năm tới.
+
+KINH NGHIỆM
+Công ty TNHH Phần mềm Sao Mai — Frontend Developer (06/2022 – nay)
+- Xây dựng trang quản trị bằng ReactJS, Redux Toolkit, TypeScript
+- Viết unit test với Jest, React Testing Library
+- Phối hợp với team backend qua REST API, dùng Git, Jira
+
+Thực tập — Công ty CP Công nghệ Bình Minh (01/2022 – 05/2022)
+- HTML/CSS, JavaScript, jQuery; cắt giao diện từ Figma
+
+HỌC VẤN
+Kỹ sư Công nghệ thông tin — ĐH Bách khoa Hà Nội (2017 – 2022)
+
+KỸ NĂNG
+React, TypeScript, JS (ES6+), Tailwind CSS, Next.js (cơ bản), Git
+
+NGOẠI NGỮ: Tiếng Anh đọc hiểu tài liệu (TOEIC 650)

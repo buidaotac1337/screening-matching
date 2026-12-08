@@ -25,11 +25,13 @@ models/
 # Kết quả chạy
 benchmarks/telemetry.jsonl
 benchmarks/results/
+configs/manifest.json
 
 # Bí mật và cấu hình máy cục bộ
 .env
 .env.*
 .claude/settings.local.json
+configs/local.toml
 
 # Hệ điều hành / editor
 .DS_Store

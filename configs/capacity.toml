@@ -1,0 +1,45 @@
+# Kế hoạch đo năng lực M0 (SPEC §10.4) và tham số ngân sách (§10.3).
+
+[batched]
+models = ["qwen3-4b-2507-q4km", "qwen35-9b-q4km"]
+# Prefix ~1.000 token + CV trung vị ~500 token.
+prompt_tokens = [1500]
+# Output JSON ước tính ~400 token/CV; đo thực tế ở mục [extraction].
+gen_tokens = [400]
+parallel = [1, 2, 4, 8, 12, 16]
+
+[vram]
+models = ["qwen3-4b-2507-q4km", "qwen35-9b-q4km"]
+parallel = [1, 2, 4, 8, 12, 16]
+ctx_per_slot = 6144
+cache_types = ["f16", "q8_0"]
+
+[extraction]
+models = ["qwen3-4b-2507-q4km", "qwen35-9b-q4km"]
+fixtures_dir = "benchmarks/fixtures/cv"
+prompt = "configs/prompts/extract_v1.txt"
+schema = "configs/ir_schema.json"
+# Mức song song khi so grammar bật/tắt.
+parallel = [1, 4]
+ctx_per_slot = 8192
+
+[fts]
+documents = 400000
+words_per_document = 80
+vocabulary_size = 3000
+queries = 200
+terms_per_query = 8
+top_k = 2000
+seed = 42
+
+[budget]
+daily_cvs = 200
+monthly_cvs = 2000
+window_months = 24
+archive_cvs = 400000
+open_jds = 50
+lazy_cap_per_jd = 200
+# VRAM chừa lại cho hệ điều hành và ứng dụng khác.
+vram_reserve_mib = 1024
+# Chọn số slot nhỏ nhất đạt tỷ lệ này của thông lượng cao nhất (thêm slot mà lợi ít thì không đáng VRAM).
+near_max_fraction = 0.9

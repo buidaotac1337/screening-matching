@@ -1,0 +1,40 @@
+# Cấu hình chạy llama.cpp: nguồn duy nhất cho engine được ghim và hai chế độ chạy (SPEC §4C).
+
+[engine]
+# Bản build được ghim. Manifest báo lệch nếu binary thực tế khác.
+build = 12633
+commit = "9c10c94e1"
+backend = "vulkan"
+# Chỉ dùng GPU rời; máy còn iGPU Intel cũng là thiết bị Vulkan.
+device = "Vulkan0"
+
+# Chế độ audit: tái lập tối đa (một slot, tắt prompt cache).
+[profiles.audit]
+n_parallel = 1
+ctx_per_slot = 8192
+n_batch = 2048
+n_ubatch = 512
+n_gpu_layers = 99
+flash_attn = "auto"
+cache_prompt = false
+cache_type_k = "f16"
+cache_type_v = "f16"
+
+# Chế độ throughput: n_parallel chốt theo đo M0 (SPEC §10.5): số slot nhỏ nhất đạt ≥ 90% thông lượng cao nhất.
+[profiles.throughput]
+n_parallel = 16
+ctx_per_slot = 6144
+n_batch = 2048
+n_ubatch = 512
+n_gpu_layers = 99
+flash_attn = "auto"
+cache_prompt = true
+cache_type_k = "f16"
+cache_type_v = "f16"
+
+[sampling]
+temperature = 0.0
+top_p = 1.0
+top_k = 1
+seed = 42
+max_tokens = 1536

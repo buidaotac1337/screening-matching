@@ -1,0 +1,44 @@
+TRẦN THỊ BÍCH NGỌC
+Backend Developer (Java/Spring)
+Ngày sinh: 14/03/1996   |   Điện thoại: 0912 888 456   |   Email: ngoc.tran.be@example.com
+Địa chỉ: Quận Cầu Giấy, Hà Nội
+
+GIỚI THIỆU
+Hơn 5 năm kinh nghiệm phát triển hệ thống backend cho ngân hàng và thương mại điện tử. Có kinh nghiệm
+thiết kế microservice, tối ưu truy vấn cơ sở dữ liệu và triển khai trên Kubernetes.
+
+KINH NGHIỆM LÀM VIỆC
+
+Ngân hàng TMCP Đông Á Số (DigiBank) — Senior Backend Engineer
+07/2021 - hiện tại
+• Thiết kế và phát triển các service thanh toán bằng Java 17, Spring Boot, Spring Cloud.
+• Chuyển hệ thống monolith sang microservice, giao tiếp qua Kafka và gRPC.
+• Tối ưu PostgreSQL: index, partition, giảm 40% thời gian truy vấn báo cáo.
+• Triển khai trên K8s (EKS), CI/CD bằng GitLab CI, giám sát bằng Prometheus + Grafana.
+• Hướng dẫn 3 bạn junior, review code hằng ngày.
+
+Công ty CP Thương mại điện tử Lúa Vàng — Backend Developer
+03/2019 - 06/2021
+• Xây dựng API giỏ hàng, đơn hàng với Spring MVC, MyBatis, MySQL.
+• Dùng Redis làm cache, RabbitMQ cho xử lý bất đồng bộ.
+• Viết test bằng JUnit 5, Mockito; độ phủ test đạt 75%.
+
+Công ty TNHH Giải pháp Phần mềm Ánh Dương — Junior Java Developer
+08/2018 - 02/2019
+• Bảo trì hệ thống quản lý nhân sự (Java 8, Hibernate, Oracle).
+
+HỌC VẤN
+Cử nhân Khoa học Máy tính, Trường ĐH Công nghệ - ĐHQG Hà Nội, tốt nghiệp 2018 (loại Khá)
+
+CHỨNG CHỈ
+- Oracle Certified Professional: Java SE 11 Developer (2020)
+- Certified Kubernetes Application Developer - CKAD (2023)
+
+KỸ NĂNG
+Ngôn ngữ: Java, Kotlin (cơ bản), SQL, Bash
+Framework: Spring Boot, Spring Cloud, Hibernate/JPA, MyBatis
+CSDL & hạ tầng: PostgreSQL, MySQL, Oracle, Redis, Kafka, RabbitMQ, Docker, Kubernetes, AWS (EC2, S3, EKS)
+Khác: thiết kế hệ thống, Clean Architecture, Agile/Scrum
+
+NGOẠI NGỮ
+Tiếng Anh: IELTS 6.5 — giao tiếp tốt với khách hàng nước ngoài

@@ -1,0 +1,41 @@
+DO THANH HUONG
+Mobile Engineer (Flutter / Native Android)
+Hanoi, Vietnam | huong.do.mobile@example.com | +84 935 111 222 | Born 1994
+
+PROFILE
+Mobile engineer with 6 years of experience shipping consumer apps with more than one million users.
+Comfortable owning features end to end, from API contract to store release.
+
+WORK EXPERIENCE
+
+Senior Mobile Engineer — GreenWallet Technology JSC
+Aug 2021 – Present
+* Lead developer of the e-wallet app (Flutter, Dart, BLoC); 1.8M monthly active users.
+* Built the QR payment and eKYC flows; integrated native SDKs through platform channels (Kotlin, Swift).
+* Introduced modular architecture and golden tests; cut crash rate from 1.2% to 0.3% (Firebase Crashlytics).
+* Set up CI/CD with Codemagic and Fastlane; release every two weeks.
+
+Android Developer — Lotus Media Co., Ltd.
+Mar 2019 – Jul 2021
+* Developed a news reader app in Kotlin with MVVM, Jetpack (Room, WorkManager, Navigation), Coroutines.
+* Implemented offline reading and push notifications (FCM).
+* Migrated legacy Java code to Kotlin; added unit tests with JUnit and Espresso UI tests.
+
+Junior Android Developer — Starfish Outsourcing
+Jul 2018 – Feb 2019
+* Built small apps for Japanese clients using Java, Retrofit, RxJava.
+
+EDUCATION
+Bachelor of Software Engineering, FPT University, Hanoi — 2018
+
+CERTIFICATIONS
+Google Associate Android Developer (2019)
+
+TECHNICAL SKILLS
+Languages: Dart, Kotlin, Java, Swift (basic)
+Frameworks: Flutter, Android SDK, Jetpack Compose, BLoC, Riverpod
+Tools: Firebase, Codemagic, Fastlane, Git, Android Studio, Xcode
+Testing: unit, widget and golden tests, Espresso
+
+LANGUAGES
+Vietnamese (native), English (TOEIC 820)
