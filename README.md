@@ -68,4 +68,5 @@ uv run poe serve --workers 4 --cpus 0-7   # API ở http://127.0.0.1:8000
 uv run poe load-search --cpus 8-11        # open-loop load test (chạy khi serve đang bật)
 uv run poe bpmn                           # kịch bản end-to-end của BPMN simulator (replay)
 uv run poe bias-test --extract            # kiểm thử thiên lệch, cả mức oracle và mức trích xuất
+uv run poe design-draft                   # sinh docs/DESIGN_DRAFT.md từ benchmarks/results
 ```

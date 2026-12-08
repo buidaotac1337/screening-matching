@@ -72,6 +72,7 @@ load-search = { cmd = "python -m benchmarks.load_search", help = "Bộ sinh tả
 bpmn = { cmd = "python -m screening_matching.bpmn_sim.cli", help = "Kịch bản end-to-end BPMN simulator (replay): CV mới, JD, timer M–N, dead-letter, xử lý thủ công" }
 demo = { cmd = "python -m screening_matching.demo.cli", help = "Demo §4L: API + UI, kịch bản \"Một ngày làm việc\"; --backend replay|llm, --recruiter-mock" }
 bias-test = { cmd = "python -m benchmarks.bias_test", help = "Kiểm thử thiên lệch §5.8 bằng cặp phản thực; --extract để đo cả bước trích xuất (GPU)" }
+design-draft = { cmd = "python -m docs.build_design_draft", help = "Sinh docs/DESIGN_DRAFT.md từ manifest, telemetry và benchmarks/results (§6)" }
 bench-cache = { cmd = "python -m benchmarks.bench_cache", help = "Cache §5.7: chi phí invalidation, độ cũ, tỷ lệ truy vấn trúng dòng dirty" }
 serve = { cmd = "python -m screening_matching.api.serve", help = "Chạy search API (uvicorn); --workers, --cpus, --db, --ground-truth" }
 bench-extract = { cmd = "python -m benchmarks.bench_extract", help = "Bake-off, ablation A0–A3, tái lập trích xuất (SPEC §5.1/5.2/5.9), cần GPU; --suite" }
@@ -162,7 +163,7 @@ max-args = 6
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests", "tools", "benchmarks"]
+files = ["src", "tests", "tools", "benchmarks", "docs"]
 mypy_path = "src"
 explicit_package_bases = true
 warn_unreachable = true
