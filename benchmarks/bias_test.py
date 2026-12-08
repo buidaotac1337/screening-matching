@@ -126,6 +126,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=Path("data/mock_db.sqlite"))
     parser.add_argument("--extract", action="store_true", help="Đo cả bước trích xuất (cần GPU)")
+    parser.add_argument(
+        "--mode", choices=("throughput", "audit"), default="throughput", help="Profile trích xuất"
+    )
     args = parser.parse_args()
     repo = find_repo_root()
     config = load_bias_config(repo.configs)
@@ -157,19 +160,23 @@ def main() -> None:
         "age_proxy": age_proxy(ctx, older),
     }  # fmt: skip
     if args.extract:
-        report["extraction"] = extraction_level(ctx, pairs, config)
-    out = repo.results / "bias.json"
+        report["extraction"] = extraction_level(ctx, pairs, config, args.mode)
+    # Mỗi profile một tệp, để giữ được cả số đo vận hành lẫn số đo tất định.
+    out = repo.results / ("bias.json" if args.mode == "throughput" else f"bias-{args.mode}.json")
     out.write_bytes(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8"))
     LOGGER.info("ghi %s", out)
 
 
-def extraction_level(ctx: ScoringContext, pairs: Pairs, config: BiasConfig) -> dict[str, object]:
+def extraction_level(
+    ctx: ScoringContext, pairs: Pairs, config: BiasConfig, mode: str
+) -> dict[str, object]:
     """Đo ở mức trích xuất: văn bản hai vế qua SLM thật.
 
     Args:
         ctx: Ngữ cảnh chấm.
         pairs: Thuộc tính → cặp.
         config: Cấu hình.
+        mode: Profile trích xuất (``throughput`` hoặc ``audit``).
 
     Returns:
         Số đo theo thuộc tính, kèm tỷ lệ output trùng byte.
@@ -191,7 +198,7 @@ def extraction_level(ctx: ScoringContext, pairs: Pairs, config: BiasConfig) -> d
                 text = render_text(variant, catalog, settings, style)
                 key = (attribute, variant.profile.cv_id, variant.group)
                 jobs[key] = TextJob(text, variant.profile.submitted_at)
-    results, label = extract_texts(run, jobs.values())
+    results, label = extract_texts(run, jobs.values(), mode)
     out: dict[str, object] = {"arm": label, "texts": len(results)}
     for attribute, items in pairs.items():
         outcomes: list[PairOutcome] = []

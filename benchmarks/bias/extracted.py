@@ -54,20 +54,24 @@ class ExtractedIr:
     output_sha256: str
 
 
-def extract_texts(ctx: RunContext, jobs: Iterable[TextJob]) -> tuple[dict[str, ExtractedIr], str]:
+def extract_texts(
+    ctx: RunContext, jobs: Iterable[TextJob], mode: str = "throughput"
+) -> tuple[dict[str, ExtractedIr], str]:
     """Trích xuất các văn bản (bỏ trùng) bằng model và prompt mặc định của ``extraction.toml``.
 
     Args:
         ctx: Ngữ cảnh chạy.
         jobs: Văn bản.
+        mode: Profile ``runtime.toml``: ``throughput`` (như vận hành) hoặc ``audit`` (tất định,
+            để chênh lệch trong cặp chỉ do thuộc tính chứ không do batching/cache).
 
     Returns:
         (khóa văn bản → kết quả, nhãn arm).
     """
     unique = {job.key: job for job in jobs}
     config = load_extraction_config(ctx)
-    profile = ctx.runtime.profile("throughput")
-    arm = Arm(config.model, "throughput", profile.n_parallel, config.prompt, grammar=True,
+    profile = ctx.runtime.profile(mode)
+    arm = Arm(config.model, mode, profile.n_parallel, config.prompt, grammar=True,
               cache_prompt=profile.cache_prompt)  # fmt: skip
     log_dir = ctx.repo.results / "logs"
     out: dict[str, ExtractedIr] = {}
