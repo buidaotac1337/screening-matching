@@ -1,0 +1,29 @@
+# Tập đánh giá trích xuất (SPEC §5.1, §5.2, §5.9). Chỉ lấy CV lớp T (có file PDF/DOCX thật).
+
+[golden]
+# Golden set cố định cho regression và kiểm tái lập: cv-t-00001 … cv-t-00050.
+first = 1
+count = 50
+
+[dev]
+# Tập dev cho bake-off: sau golden set, lấy đủ số CV mỗi ngôn ngữ theo thứ tự mã.
+after = 50
+per_language = 150
+
+[ablation]
+# Mỗi arm × mỗi mức song song chạy trên cùng các CV đầu của tập dev (chia đều VN/EN).
+cvs = 48
+parallel = [1, 2, 4, 8]
+
+[bakeoff]
+models = ["qwen3-4b-2507-q4km", "qwen35-9b-q4km", "qwen25-3b-q4km", "qwen35-4b-q4km", "qwen35-2b-q4km"]
+parallel = 8
+
+[repro]
+# Số lần chạy lặp golden set ở mỗi chế độ.
+runs = 2
+throughput_parallel = 8
+
+[matching]
+# Recall của T1 tính ở các K này (§5.3).
+t1_recall_k = [500, 1000, 2000]

@@ -9,14 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from benchmarks.capacity.fixtures import (
-    CvFixture,
-    load_fixtures,
-    load_schema,
-    render_system_prompt,
-    required_keys,
-)
+from benchmarks.capacity.fixtures import CvFixture, load_fixtures
 from benchmarks.capacity.plan import ExtractionPlan
+from screening_matching.ingestion.prompt import load_schema, render_system_prompt, required_keys
 from screening_matching.llm.client import ChatRequest, ChatResult, chat
 from screening_matching.llm.server import LlamaServer, ServerLaunch
 from screening_matching.repro.model_check import require_verified

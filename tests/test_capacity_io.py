@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from benchmarks.capacity.fixtures import load_fixtures, render_system_prompt, required_keys
+from benchmarks.capacity.fixtures import load_fixtures
 from benchmarks.capacity.fts import build_query, run_fts
 from benchmarks.capacity.plan import FtsPlan
 from benchmarks.capacity.results_io import read_records, to_records, vram_row, write_json
 from benchmarks.capacity.vram import VramRow
 from screening_matching.config.paths import find_repo_root
+from screening_matching.ingestion.prompt import render_system_prompt, required_keys
 
 REPO = find_repo_root()
 

@@ -1,0 +1,14 @@
+# Bước trích xuất (SPEC §4C). Model và số slot mặc định theo đo M0 (§10.5) và bake-off M2 (§5.1).
+
+model = "qwen3-4b-2507-q4km"
+schema = "configs/ir_schema.json"
+# Prompt mặc định chọn theo ablation §5.2 (arm A2 = verbose, A3 = compact).
+prompt = "verbose"
+# Context mỗi slot: prefix (~2,2k token) + CV dài nhất (~2k) + output (≤1,5k).
+ctx_per_slot = 6144
+# Ghi DB theo lô: một transaction cho mỗi N tài liệu (B6).
+commit_every = 32
+
+[prompts]
+verbose = "configs/prompts/extract_v2.txt"
+compact = "configs/prompts/extract_compact_v2.txt"

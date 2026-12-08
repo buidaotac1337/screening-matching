@@ -309,13 +309,27 @@ Bật `PRAGMA journal_mode=WAL`. Mọi bảng tra cứu nóng đều có index p
 | Qwen3.5-4B, Qwen3.5-2B | **Tắt thinking**. [KIỂM TRA] llama.cpp đã hỗ trợ kiến trúc hybrid (Gated DeltaNet) chưa, và prefix cache có hoạt động không |
 | Qwen3.5-9B | Trần chất lượng; M0 đo được ~½ thông lượng của bản 4B (§10.5) |
 
+**Kết quả bake-off (M2, 300 CV dev, `-np 8`, prompt verbose, có grammar, prefix cache bật):**
+
+| Model | CV/phút | Hợp lệ | F1 kỹ năng | F1 bằng cấp | Đúng cấp bậc | Đúng số năm | Kỹ năng chưa ánh xạ |
+|---|---|---|---|---|---|---|---|
+| **Qwen3-4B-2507 (mặc định)** | 23,0 | 1,00 | 0,989 | 0,966 | 0,81 | 0,98 | 0,142 |
+| Qwen3.5-9B | 18,5 | 1,00 | 0,990 | 0,963 | 0,85 | 0,977 | 0,043 |
+| Qwen3.5-4B | 20,6 | 0,96 | 0,968 | 0,927 | 0,81 | 0,893 | 0,062 |
+| Qwen2.5-3B | 44,1 | 0,95 | 0,934 | 0,835 | 0,56 | 0,833 | 0,268 |
+| Qwen3.5-2B | 42,4 | 0,89 | 0,890 | 0,75 | 0,56 | 0,727 | 0,355 |
+
+Chọn **Qwen3-4B-2507**: hợp lệ 100% và F1 ngang bản 9B, nhanh hơn 24%. Hai model 2–3B nhanh gấp đôi
+nhưng mất 5–11% output hợp lệ và sai cấp bậc gần một nửa. Qwen3.5 (hybrid) chạy được trên b12633.
+Số liệu nguồn: `benchmarks/results/extraction/bakeoff.json` (sinh lại bằng `uv run poe bench-extract --suite bakeoff`).
+
 PoC chỉ dùng lượng tử **Q4_K_M**: mục tiêu là cho thấy SLM lượng tử thấp chạy được trên GPU phổ thông. Chọn model theo F1 (§5.1), có tính đến throughput.
 
 **Ép định dạng:**
 
-- `ir_schema.json` là nguồn gốc duy nhất. Gửi schema qua trường `json_schema` của llama-server, hoặc sinh `schema.gbnf` bằng script có kiểm soát.
+- `ir_schema.json` là nguồn gốc duy nhất. **Đã chọn** gửi schema qua trường `json_schema` của llama-server (server tự dựng grammar); không sinh `schema.gbnf`.
 - Schema **chỉ dùng các keyword mà converter của llama.cpp hỗ trợ**. Không dùng `patternProperties`, `uniqueItems`, `not`, `if/then/else`, `$ref` lồng nhau, `minimum`/`maximum` trên `number`, hay `properties` trộn với `anyOf`. Lý do: converter bỏ qua các keyword này mà không báo lỗi.
-- Thêm test trong CI: chạy `llama-gbnf-validator` (hoặc tương đương) trên `schema.gbnf`.
+- Vì không có `schema.gbnf`, bằng chứng converter nhận đủ ràng buộc là tỷ lệ hợp lệ đo ở §5.1 (1,00 với model mặc định) cộng validate lại bằng `jsonschema` sau khi sinh.
 - **Đưa schema vào cả prompt.** llama.cpp không tự chèn schema vào prompt.
 - Thứ tự trường: trường bằng chứng (đoạn trích, số dòng) đứng **trước** trường suy ra (cấp bậc, số năm).
 - Enum chỉ dùng cho tập đóng nhỏ: cấp bậc, bằng cấp, ngôn ngữ. Kỹ năng trích ra **dạng chuỗi thô**; việc chuẩn hóa thuộc §4D.
@@ -326,7 +340,7 @@ PoC chỉ dùng lượng tử **Q4_K_M**: mục tiêu là cho thấy SLM lượn
   - Theo dõi `output_tokens` mỗi CV như một ngân sách. Mọi thay đổi schema phải báo cáo chênh lệch output token.
 - Tùy chọn: build llama.cpp với `-DLLAMA_LLGUIDANCE=ON` và so tốc độ ([KIỂM TRA] build được trên Windows/Vulkan không).
 
-**Bố cục prompt để tối đa prefix cache:** `system → schema → few-shot → [CV]`. Phần trước `[CV]` phải **giống hệt từng byte** giữa các request; agent viết test kiểm tra điều này.
+**Bố cục prompt để tối đa prefix cache:** `system → schema → few-shot → [CV]` (`configs/prompts/extract_v2.txt`; bản rút gọn `extract_compact_v2.txt` cho arm A3 của ablation). Phần trước `[CV]` phải **giống hệt từng byte** giữa các request; agent viết test kiểm tra điều này.
 
 **Thí nghiệm tùy chọn (P2):**
 
@@ -522,19 +536,21 @@ Mỗi request LLM ghi một dòng. Tên trường theo OpenTelemetry GenAI seman
 
 ```json
 {
-  "ts": "...", "trace_id": "...", "run_id": "...", "manifest_hash": "...", "mode": "throughput",
-  "process_instance_id": "...", "job_id": "...", "doc_id": "cv_000123",
-  "stage": "extract", "extract_key": "...",
+  "ts": "...", "trace_id": "...", "run_id": "...", "manifest_hash": "...", "semconv": "1.37.0",
+  "mode": "throughput", "doc_id": "cv-t-00123", "stage": "extract", "extract_key": "...",
   "gen_ai.operation.name": "chat", "gen_ai.provider.name": "llama.cpp",
   "gen_ai.request.model": "...", "gen_ai.request.temperature": 0, "gen_ai.request.seed": 42,
   "gen_ai.usage.input_tokens": 0, "input_tokens_cached": 0, "gen_ai.usage.output_tokens": 0,
   "gen_ai.response.finish_reasons": ["stop"],
-  "ttft_ms": 0, "prefill_ms": 0, "decode_ms": 0, "e2e_ms": 0, "tpot_ms": 0,
-  "slot_id": 0, "concurrency": 4,
-  "valid_json": true, "schema_valid": true, "truncated": false, "unsupported_values": 0,
-  "output_sha256": "..."
+  "ttft_ms": 0, "prefill_ms": 0, "decode_ms": 0, "e2e_ms": 0, "tpot_ms": 0, "concurrency": 8,
+  "schema_valid": true, "truncated": false, "unsupported_values": 0, "output_sha256": "..."
 }
 ```
+
+Ghi bởi `src/screening_matching/telemetry.py` (`JsonlTelemetry`), một dòng mỗi CV trong `extract_all`.
+Phiên bản semconv ghim ở hằng số `SEMCONV_VERSION` và ghi vào từng dòng. `ttft_ms` là xấp xỉ
+(`e2e − decode`, gồm cả chờ slot) vì request không stream. Chưa có: `process_instance_id`/`job_id`
+(job BPMN chỉ biết `doc_id`), `slot_id`, nhiệt độ/xung GPU (B11).
 
 **Không ghi** text CV, prompt đầy đủ hay output thô vào telemetry. Output thô chỉ nằm trong `extraction_runs`.
 

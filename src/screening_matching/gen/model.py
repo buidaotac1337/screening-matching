@@ -4,6 +4,16 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
+from screening_matching.typed_mapping import (
+    Mapping,
+    as_mapping,
+    get_float,
+    get_int,
+    get_list,
+    get_str,
+    get_table,
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Identity:
@@ -165,3 +175,71 @@ class JobRequirement:
             Dict tuần tự hóa được.
         """
         return asdict(self)
+
+
+def profile_from_dict(data: Mapping) -> CandidateProfile:
+    """Dựng lại hồ sơ từ JSON đã lưu trong ``gt_cv_profile`` (ngược với ``to_dict``).
+
+    Args:
+        data: Dict đọc từ ``profile_json``.
+
+    Returns:
+        Hồ sơ.
+    """
+    who = get_table(data, "identity")
+    return CandidateProfile(
+        cv_id=get_str(data, "cv_id"),
+        layer=get_str(data, "layer"),
+        lang=get_str(data, "lang"),
+        family=get_str(data, "family"),
+        seniority=get_str(data, "seniority"),
+        location=get_str(data, "location"),
+        submitted_at=get_str(data, "submitted_at"),
+        identity=Identity(
+            full_name=get_str(who, "full_name"),
+            gender=get_str(who, "gender"),
+            birth_year=get_int(who, "birth_year"),
+            email=get_str(who, "email"),
+            phone=get_str(who, "phone"),
+            address=get_str(who, "address"),
+        ),
+        experiences=tuple(_experience(item) for item in _tables(data, "experiences")),
+        education=tuple(
+            Education(
+                degree=get_str(item, "degree"),
+                field=get_str(item, "field"),
+                school=get_str(item, "school"),
+                end_year=get_int(item, "end_year"),
+            )
+            for item in _tables(data, "education")
+        ),
+        skills=_strings(data, "skills"),
+        wish_to_learn=_strings(data, "wish_to_learn"),
+        languages=_strings(data, "languages"),
+        total_experience_years=get_float(data, "total_experience_years"),
+    )
+
+
+def _experience(item: Mapping) -> Experience:
+    """Dựng một công việc từ dict."""
+    end = item.get("end")
+    return Experience(
+        family=get_str(item, "family"),
+        seniority=get_str(item, "seniority"),
+        title=get_str(item, "title"),
+        company=get_str(item, "company"),
+        start=get_str(item, "start"),
+        end=end if isinstance(end, str) else None,
+        months=get_int(item, "months"),
+        skills=_strings(item, "skills"),
+    )
+
+
+def _tables(data: Mapping, key: str) -> list[Mapping]:
+    """Phần tử object của một list."""
+    return [as_mapping(item, key) for item in get_list(data, key)]
+
+
+def _strings(data: Mapping, key: str) -> tuple[str, ...]:
+    """Phần tử chuỗi của một list."""
+    return tuple(str(item) for item in get_list(data, key))

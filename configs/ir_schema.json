@@ -1,49 +1,104 @@
 {
-  "$comment": "IR v0: bản nháp M0 để đo số token output. Nguồn gốc duy nhất của schema; GBNF sinh từ file này. Chỉ dùng keyword mà converter của llama.cpp hỗ trợ (SPEC §4C).",
+  "$comment": "IR v1 (M2): thêm 'learning' (kỹ năng chỉ ở mục đang tìm hiểu) và đưa trường suy ra (seniority, total_experience_years) xuống cuối, sau trường bằng chứng. Nguồn gốc duy nhất của schema; gửi qua json_schema của llama-server. Chỉ dùng keyword mà converter của llama.cpp hỗ trợ (SPEC §4C).",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "identity",
     "headline",
     "location",
-    "seniority",
-    "total_experience_years",
     "experiences",
     "education",
     "skills",
-    "languages"
+    "learning",
+    "languages",
+    "seniority",
+    "total_experience_years"
   ],
   "properties": {
     "identity": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["full_name", "birth_year", "email", "phone"],
+      "required": [
+        "full_name",
+        "birth_year",
+        "email",
+        "phone"
+      ],
       "properties": {
-        "full_name": {"type": ["string", "null"]},
-        "birth_year": {"type": ["integer", "null"]},
-        "email": {"type": ["string", "null"]},
-        "phone": {"type": ["string", "null"]}
+        "full_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "birth_year": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
-    "headline": {"type": "string"},
-    "location": {"type": ["string", "null"]},
-    "seniority": {
-      "enum": ["intern", "fresher", "junior", "middle", "senior", "lead", "manager", "unknown"]
+    "headline": {
+      "type": "string"
     },
-    "total_experience_years": {"type": "number"},
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "experiences": {
       "type": "array",
       "maxItems": 15,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["title", "company", "start", "end", "skills"],
+        "required": [
+          "title",
+          "company",
+          "start",
+          "end",
+          "skills"
+        ],
         "properties": {
-          "title": {"type": "string"},
-          "company": {"type": "string"},
-          "start": {"type": ["string", "null"]},
-          "end": {"type": ["string", "null"]},
-          "skills": {"type": "array", "maxItems": 25, "items": {"type": "string"}}
+          "title": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skills": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -53,18 +108,78 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["degree", "field", "school", "end_year"],
+        "required": [
+          "degree",
+          "field",
+          "school",
+          "end_year"
+        ],
         "properties": {
           "degree": {
-            "enum": ["high_school", "college", "bachelor", "engineer", "master", "phd", "certificate", "other"]
+            "enum": [
+              "high_school",
+              "college",
+              "bachelor",
+              "engineer",
+              "master",
+              "phd",
+              "certificate",
+              "other"
+            ]
           },
-          "field": {"type": ["string", "null"]},
-          "school": {"type": "string"},
-          "end_year": {"type": ["integer", "null"]}
+          "field": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "school": {
+            "type": "string"
+          },
+          "end_year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
         }
       }
     },
-    "skills": {"type": "array", "maxItems": 60, "items": {"type": "string"}},
-    "languages": {"type": "array", "maxItems": 10, "items": {"type": "string"}}
+    "skills": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "string"
+      }
+    },
+    "learning": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string"
+      }
+    },
+    "languages": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string"
+      }
+    },
+    "seniority": {
+      "enum": [
+        "intern",
+        "fresher",
+        "junior",
+        "middle",
+        "senior",
+        "lead",
+        "manager",
+        "unknown"
+      ]
+    },
+    "total_experience_years": {
+      "type": "number"
+    }
   }
 }

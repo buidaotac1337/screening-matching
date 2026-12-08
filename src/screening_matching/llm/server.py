@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
-from typing import IO, Final, Self
+from typing import IO, Final, Protocol, Self
 
 from screening_matching.config.runtime import RuntimeProfile
 from screening_matching.llm.binaries import LlamaBinaries
@@ -22,6 +22,24 @@ LOG_TAIL_CHARS: Final = 2000
 
 class ServerStartError(RuntimeError):
     """Server không sẵn sàng trong thời gian chờ hoặc thoát sớm (thường do thiếu VRAM)."""
+
+
+class Launchable(Protocol):
+    """Cấu hình khởi động một llama-server (sinh text hoặc embedding)."""
+
+    @property
+    def log_path(self) -> Path:
+        """File ghi log của server."""
+        ...
+
+    @property
+    def ready_timeout_s(self) -> float:
+        """Thời gian chờ nạp model tối đa."""
+        ...
+
+    def argv(self, binaries: LlamaBinaries, port: int) -> list[str]:
+        """Dòng lệnh khởi động ở cổng ``port``."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +61,18 @@ class ServerLaunch:
     seed: int
     log_path: Path
     ready_timeout_s: float = 300.0
+
+    def argv(self, binaries: LlamaBinaries, port: int) -> list[str]:
+        """Dòng lệnh khởi động server sinh text.
+
+        Args:
+            binaries: Binary llama.cpp.
+            port: Cổng.
+
+        Returns:
+            Tham số dòng lệnh.
+        """
+        return build_server_argv(binaries, self, port)
 
 
 def build_server_argv(binaries: LlamaBinaries, launch: ServerLaunch, port: int) -> list[str]:
@@ -96,7 +126,7 @@ class LlamaServer:
             chat(server.base_url, request)
     """
 
-    def __init__(self, binaries: LlamaBinaries, launch: ServerLaunch) -> None:
+    def __init__(self, binaries: LlamaBinaries, launch: Launchable) -> None:
         """Lưu cấu hình; chưa khởi động tiến trình.
 
         Args:
@@ -128,7 +158,7 @@ class LlamaServer:
 
     def __enter__(self) -> Self:
         """Khởi động server và chờ tới khi ``/health`` trả 200."""
-        argv = build_server_argv(self._binaries, self._launch, self._port)
+        argv = self._launch.argv(self._binaries, self._port)
         self._launch.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log = self._launch.log_path.open("wb")
         # argv dựng từ cấu hình đã kiểm tra; binary nằm trong thư mục cấu hình của dự án.

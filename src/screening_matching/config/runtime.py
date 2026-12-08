@@ -67,13 +67,18 @@ class RuntimeProfile:
         return self.n_parallel * self.ctx_per_slot
 
     def with_overrides(
-        self, *, n_parallel: int | None = None, ctx_per_slot: int | None = None
+        self,
+        *,
+        n_parallel: int | None = None,
+        ctx_per_slot: int | None = None,
+        cache_prompt: bool | None = None,
     ) -> RuntimeProfile:
-        """Tạo bản sao với số slot hoặc context khác (dùng khi đo nhiều mức).
+        """Tạo bản sao với số slot, context hoặc prefix cache khác (dùng khi đo nhiều mức).
 
         Args:
             n_parallel: Số slot mới, hoặc ``None`` để giữ nguyên.
             ctx_per_slot: Context mỗi slot mới, hoặc ``None`` để giữ nguyên.
+            cache_prompt: Bật/tắt prefix cache, hoặc ``None`` để giữ nguyên.
 
         Returns:
             Profile mới.
@@ -82,6 +87,7 @@ class RuntimeProfile:
             self,
             n_parallel=self.n_parallel if n_parallel is None else n_parallel,
             ctx_per_slot=self.ctx_per_slot if ctx_per_slot is None else ctx_per_slot,
+            cache_prompt=self.cache_prompt if cache_prompt is None else cache_prompt,
         )
 
 

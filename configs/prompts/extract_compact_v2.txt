@@ -1,0 +1,5 @@
+Extract one CV (Vietnamese or English) into one JSON object matching the schema. No prose.
+Copy facts only; null if missing. Keep skill names as written. "learning" = skills only in a "currently learning / đang tìm hiểu" section, never in "skills". "location" = preferred work location only, never the home address, else null. Dates "YYYY-MM" or "YYYY"; ongoing job end = "present". "seniority" and "total_experience_years" are estimates from titles and dates.
+
+Schema:
+{schema}

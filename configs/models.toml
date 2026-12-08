@@ -49,3 +49,14 @@ relative_path = "llm/Qwen3.5-2B-Q4_K_M.gguf"
 sha256 = "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
 quant = "Q4_K_M"
 reasoning = true
+
+# Model embedding cho bước chuẩn hóa kỹ năng (SPEC §4D), chạy trên CPU. File có sẵn trên máy;
+# chưa rõ repo nguồn nên chỉ ghim sha256 [KIỂM TRA nguồn].
+[models.bge-m3-q8]
+family = "bge-m3"
+repo = "unknown"
+revision = "unknown"
+relative_path = "embeddings/bge-m3-Q8_0.gguf"
+sha256 = "950f4a8e5e19477a6d3c26d2f162233c20002c601f75e4b002e3239997821167"
+quant = "Q8_0"
+reasoning = false

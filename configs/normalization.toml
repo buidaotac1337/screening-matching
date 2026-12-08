@@ -1,0 +1,11 @@
+# Chuẩn hóa kỹ năng (SPEC §4D): luật → alias → láng giềng gần nhất bằng embedding → unmapped.
+
+# Model embedding trong configs/models.toml; chạy llama-server trên CPU, không tranh GPU (B4).
+embedding_model = "bge-m3-q8"
+# Cosine tối thiểu để nhận kết quả láng giềng gần nhất; thấp hơn thì vào bucket unmapped.
+threshold = 0.82
+ctx_size = 512
+threads = 4
+# Tiền tố chung bỏ đi khi làm sạch (so khớp sau khi casefold và bỏ dấu). Không thêm tiền tố
+# riêng của alias giữ lại (configs/generator/heldout_aliases.csv): chúng dùng để thử bước embedding.
+strip_prefixes = ["lap trinh", "ky nang", "kinh nghiem", "su dung"]

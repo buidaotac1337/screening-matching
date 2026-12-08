@@ -55,6 +55,9 @@ migrate = { cmd = "python -m screening_matching.storage.migrate", help = "Áp mi
 manifest = { cmd = "python -m screening_matching.repro.cli", help = "Sinh configs/manifest.json; cần --model <id>" }
 bench-capacity = { cmd = "python -m benchmarks.bench_capacity", help = "Đo năng lực M0 (SPEC §10.4), cần GPU" }
 gen-data = { cmd = "python -m screening_matching.gen.cli", help = "Sinh dữ liệu tổng hợp lớp S/T (SPEC §4A); --s-cvs, --t-cvs, --force" }
+oracle-ir = { cmd = "python -m screening_matching.gen.oracle_cli", help = "Nạp IR oracle cho CV lớp S vào ir_scoring (sau gen-data)" }
+extract = { cmd = "python -m screening_matching.ingestion.cli", help = "Trích xuất IR cho CV chưa có IR (backfill lớp T), cần GPU; --limit, --mode, --all" }
+bench-extract = { cmd = "python -m benchmarks.bench_extract", help = "Bake-off, ablation A0–A3, tái lập trích xuất (SPEC §5.1/5.2/5.9), cần GPU; --suite" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [
     "lock-check",
