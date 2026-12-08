@@ -151,74 +151,60 @@ src layout: các module dưới đây nằm trong `src/screening_matching/`.
 ```text
 screening-matching/
 ├── AGENTS.md                    # Quy tắc cho agent/người (SSOT); CLAUDE.md import file này
-├── pyproject.toml, uv.lock      # Môi trường khóa bằng uv; task `uv run poe check`
-├── tools/                       # Script kiểm tra quy ước, hook commit-msg
+├── pyproject.toml, uv.lock      # Môi trường khóa bằng uv; mọi lệnh là task `uv run poe …`
+├── tools/                       # Kiểm tra quy ước (độ dài file, barrel), hook commit-msg
 ├── configs/
 │   ├── manifest.json            # SINH RA (không commit): pin version/hash của lần chạy (§4I)
 │   ├── local.toml               # Không commit: đường dẫn model/binary của máy (mẫu: local.example.toml)
 │   ├── models.toml              # Model GGUF ghim repo, revision, sha256
 │   ├── runtime.toml             # Build llama.cpp, thiết bị, chế độ audit/throughput, sampling
 │   ├── capacity.toml            # Kế hoạch đo M0 và tham số ngân sách §10.3
-│   ├── matching.toml            # K của phễu, cửa sổ T0, lazy_cap_per_jd, cap mặc định, chính sách M–N
-│   ├── scheduler.toml           # Độ ưu tiên hàng đợi, số slot, ngưỡng CV dài
-│   ├── scoring_weights.toml     # Trọng số heuristic (có version)
-│   ├── generator.toml           # Tham số sinh dữ liệu: quy mô, tỷ lệ VN/EN, mức nhiễu, seed
-│   ├── generator/               # Nhóm vai trò, kho từ/mẫu câu, alias giữ lại của bộ sinh
-│   ├── ir_schema.json           # JSON Schema của IR (nguồn gốc duy nhất)
-│   ├── schema.gbnf              # SINH TỰ ĐỘNG từ ir_schema.json, không sửa tay
-│   ├── prompts/extract_v1.txt   # Prompt trích xuất (phần prefix cố định)
-│   └── skills/
-│       ├── symbol_tokens.csv    # C++ → cpp, C# → csharp, .NET → dotnet... trước FTS5 (§4E)
-│       ├── skills_master.csv    # Danh sách skill IT nội bộ (+ esco_uri / onet_code tùy chọn)
-│       └── skills_alias.csv     # Alias VN/EN → canonical_id
-├── data/
-│   ├── mock_db.sqlite
-│   └── docs/                    # PDF/DOCX tổng hợp của lớp T
+│   ├── extraction.toml          # Model, prompt, ctx mỗi slot, kích thước lô ghi (§4C)
+│   ├── eval.toml                # Golden set, tập dev, ablation, bake-off, tái lập (§5.1, §5.2, §5.9)
+│   ├── normalization.toml       # Ngưỡng embedding fallback của chuẩn hóa kỹ năng (§4D)
+│   ├── matching.toml            # K của phễu, cửa sổ T0, lazy_cap_per_jd, chính sách M–N
+│   ├── scoring_weights.toml     # Trọng số heuristic T2 (có version)
+│   ├── scheduler.toml           # Engine BPMN: khóa, retry, timeout; hàng đợi ưu tiên; recruiter mock
+│   ├── demo.toml                # Kịch bản "Một ngày làm việc", tốc độ đồng hồ (§4L)
+│   ├── bias.toml                # Thuộc tính, cặp phản thực tế, ngưỡng impact ratio (§5.8)
+│   ├── generator.toml, generator/  # Bộ sinh dữ liệu tổng hợp: quy mô, nhiễu, seed, kho từ
+│   ├── ir_schema.json           # JSON Schema của IR (nguồn gốc duy nhất; llama-server tự dựng grammar)
+│   ├── prompts/extract_v2.txt, extract_compact_v2.txt  # Prefix cố định của prompt trích xuất
+│   └── skills/                  # symbol_tokens.csv, skills_master.csv, skills_alias.csv
+├── data/                        # KHÔNG COMMIT: mock_db.sqlite, docs/ (PDF/DOCX lớp T), bản sao demo
 ├── src/screening_matching/
-│   ├── gen/                     # Bộ sinh (M1); điểm vào: gen/cli.py
-│   │   ├── profiles.py, career.py, jds.py  # Hồ sơ, dòng thời gian công việc, JD + hard negative
-│   │   ├── render_cv.py, document.py       # Render CV ra cấu trúc trung gian / text (lớp S)
-│   │   ├── render_pdf.py, render_docx.py   # 5 template PDF/DOCX (lớp T)
-│   │   ├── noise.py             # Nhiễu có kiểm soát + noise_manifest
-│   │   ├── relevance.py         # Nhãn liên quan 0–3 (ma trận thưa)
-│   │   └── data_hash.py         # Hash nội dung để kiểm tái lập
-│   ├── text/                    # Chuẩn Unicode, bỏ dấu, TCVN3, chuẩn hóa ký hiệu FTS5
-│   ├── skills/taxonomy.py       # skills_master + skills_alias
-│   ├── parse.py                 # PDF/DOCX → text
-│   ├── extractor.py             # llama.cpp client, 2 chế độ audit/throughput
-│   ├── validate.py              # Validate sau khi sinh bằng jsonschema
-│   ├── normalizer.py            # Pipeline chuẩn hóa skill
-│   ├── retrieval.py             # T0 SQL + T1 FTS5/BM25
-│   ├── scoring.py               # T2 heuristic + điểm thành phần + evidence
-│   ├── assign.py                # M–N: min-cost flow / LSA / CP-SAT
-│   ├── cache.py                 # Stage key, dirty flag, invalidation
-│   ├── search_api.py            # FastAPI (cả API cho demo UI và SSE)
-│   ├── demo/scenario.py         # Kịch bản demo + đồng hồ tua nhanh
-│   └── bpmn_sim/
-│       ├── engine.py            # Process runner tối giản
-│       ├── external_jobs.py     # REST mô phỏng External Worker
-│       ├── workers.py           # Worker extract / match / assign
-│       ├── recruiter_mock.py    # User task recruiter tự động có chính sách
-│       └── processes/*.bpmn20.xml
+│   ├── gen/                     # Bộ sinh hai lớp S/T + nhãn; oracle_ir.py dựng IR từ ground truth
+│   ├── text/                    # Chuẩn Unicode, bỏ dấu, TCVN3, ký hiệu FTS5
+│   ├── skills/                  # taxonomy.py, normalizer.py (alias → embedding fallback)
+│   ├── llm/                     # Khởi động llama-server, client HTTP, embeddings, VRAM
+│   ├── ingestion/               # parse → extractor (llama.cpp) → validate → ir (tách danh tính) → store
+│   ├── matching/                # fts (T0/T1), features + scoring (T2), funnel, n1, topk, assign (M–N), profile
+│   ├── storage/                 # Kết nối SQLite, migration có số thứ tự
+│   ├── repro/                   # Manifest, hash, kiểm model
+│   ├── telemetry.py             # JSONL theo OTel GenAI (§4J)
+│   ├── api/                     # FastAPI: search, identity (audit), assignments, external_jobs,
+│   │                            #   processes, browse, ops, events (SSE), demo, redact
+│   ├── bpmn_sim/                # Engine tối giản, External Worker, handler, runner, recruiter mock,
+│   │   └── processes/*.bpmn20.xml   # 3 process, cùng file sẽ import vào Flowable
+│   └── demo/                    # scenario.py (kịch bản), session.py (worker nền), gate.py, cli.py
 ├── benchmarks/
-│   ├── bench_capacity.py        # Đo năng lực ở M0 (§10.4)
-│   ├── bench_extract.py         # Ablation trích xuất (§5.2)
-│   ├── eval_extract.py          # F1 theo trường (§5.1)
-│   ├── eval_matching.py         # NDCG/Recall/MAP (§5.3)
+│   ├── bench_capacity.py        # Năng lực M0 (§10.4)
+│   ├── bench_extract.py, extract/   # Bake-off, ablation, tái lập, F1 theo trường (§5.1, §5.2, §5.9)
+│   ├── bench_matching.py, matching/ # NDCG/Recall/MAP (§5.3)
 │   ├── load_search.py           # Open-loop load test, Python (§5.4)
 │   ├── bench_assign.py          # M–N (§5.5)
-│   ├── bench_ingest_n1.py       # N–1 (§5.6)
-│   ├── bench_cache.py           # Độ tươi + invalidation (§5.7)
-│   ├── bias_test.py             # Kiểm thử thiên lệch (§5.8)
-│   ├── repro_check.py           # Tái lập (§5.9)
-│   ├── telemetry.jsonl
-│   └── results/*.json           # Kết quả tổng hợp, input cho DESIGN_DRAFT
-├── ui/                          # Demo UI: Vite + React + TS + bpmn-js (§4L)
-│   └── src/screens/             # Luồng, Theo dấu CV, JD→ứng viên, M–N, Hộp việc, Vận hành
+│   ├── bench_n1.py, n1/         # N–1: đo từng bước + mô phỏng hàng đợi (§5.6)
+│   ├── bench_cache.py           # Độ cũ + invalidation (§5.7)
+│   ├── bias_test.py, bias/      # Kiểm thử thiên lệch (§5.8)
+│   ├── report/                  # Các mục của DESIGN_DRAFT
+│   ├── telemetry.jsonl          # SINH RA, không commit
+│   └── results/                 # SINH RA, không commit; input cho DESIGN_DRAFT
+├── ui/                          # Demo UI: Vite + React + TS, pnpm, Biome, Vitest, bpmn-js, ECharts (§4L)
+│   └── src/                     # api/, lib/ (SSE, highlight, sankey), components/, screens/ (6 màn)
 ├── docs/
-│   ├── build_design_draft.py
-│   └── DESIGN_DRAFT.md          # SINH TỰ ĐỘNG
-└── tests/                       # Unit test + golden-set regression
+│   ├── build_design_draft.py    # `uv run poe design-draft`
+│   └── DESIGN_DRAFT.md          # SINH TỰ ĐỘNG từ benchmarks/results
+└── tests/                       # Unit test + end-to-end trên dữ liệu sinh nhỏ
 ```
 
 ---
@@ -609,7 +595,7 @@ Phiên bản semconv ghim ở hằng số `SEMCONV_VERSION` và ghi vào từng 
 | 5 | **Hộp việc recruiter** | Danh sách user task "duyệt shortlist" và "duyệt phân bổ". Duyệt, hoặc ghi đè kèm lý do (bắt buộc), là hoàn thành user task trong simulator. Ở chế độ demo, màn hình này thay cho recruiter mock | Human-in-the-loop, không auto-reject, audit |
 | 6 | **Vận hành** | Độ sâu 3 hàng đợi ưu tiên, CV/phút, tok/s, ETA backfill (§10.3), nhiệt độ/xung GPU, p95 API, độ cũ cache, kết quả bias test mới nhất, `manifest_hash` đang chạy | Điểm nghẽn và năng lực |
 
-**Chế độ demo và kịch bản** (`src/demo/scenario.py`, điều khiển từ UI):
+**Chế độ demo và kịch bản** (`src/screening_matching/demo/`, cấu hình `configs/demo.toml`, chạy `uv run poe ui-build` rồi `uv run poe demo [--backend llm] [--recruiter-mock]`, mở http://127.0.0.1:8000):
 
 - **Đồng hồ tua nhanh** (ví dụ 1 ngày = 5 phút) cho timer và luồng CV đến. Kịch bản **tái lập được bằng seed**.
 - Có thể chạy bằng **IR dựng sẵn** (lấy từ ground truth, hoặc từ một lần trích xuất đã cache) để demo trôi chảy khi không có GPU. UI phải hiện rõ nhãn "replay" khi đó.
@@ -620,6 +606,14 @@ Phiên bản semconv ghim ở hằng số `SEMCONV_VERSION` và ghi vào từng 
   4. Timer kích hoạt phân bổ M–N; recruiter duyệt kết quả.
   5. Đổi trọng số chấm điểm. Màn hình Vận hành cho thấy chỉ T2 chạy lại, không trích xuất lại.
   6. Một job trích xuất lỗi giả lập: retry, rồi vào dead-letter, rồi được xử lý thủ công.
+
+**Cách demo chạy:**
+
+- `poe demo` sao chép DB chính sang `data/demo.sqlite`, xóa IR của 200 CV mới và của 50% CV lớp T còn lại (kho chưa backfill xong, để phễu có việc lazy), xóa shortlist của JD sẽ mở. API, SSE và UI tĩnh chạy trong một tiến trình.
+- Worker chạy nền: một luồng CPU (hành động kịch bản, timer, N–1, phễu, M–N) và worker GPU. Chế độ LLM có một luồng cho mỗi slot, mỗi luồng lấy một job như External Worker. Chế độ replay có một luồng, bị token bucket theo giờ mô phỏng giới hạn ở R đo được (`replay_rate_cv_per_min`), để hàng đợi trông như khi chạy GPU thật.
+- Hai CV đến sớm nhất là CV lỗi giả lập (bước 6). Bước 5 đổi trọng số trong bộ nhớ (`[one_day.weights]`) rồi chấm lại T2 mọi JD; phiên ghi lại số job trích xuất tạo thêm (kỳ vọng 0).
+- Đã kiểm trên DB đầy đủ ở chế độ replay: chạy trọn 6 bước từ UI; đổi trọng số chấm lại 50 JD trong 2,4 s, 0 job trích xuất mới; mỗi lần mở danh tính có một dòng `audit_log`. Chế độ `--backend llm` chưa chạy trọn kịch bản (GPU bận benchmark).
+- Text sau parse ở màn 2 đã che danh tính phía server.
 
 **Quyền riêng tư trên UI:**
 

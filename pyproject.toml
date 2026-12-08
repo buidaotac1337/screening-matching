@@ -76,7 +76,11 @@ design-draft = { cmd = "python -m docs.build_design_draft", help = "Sinh docs/DE
 bench-cache = { cmd = "python -m benchmarks.bench_cache", help = "Cache §5.7: chi phí invalidation, độ cũ, tỷ lệ truy vấn trúng dòng dirty" }
 serve = { cmd = "python -m screening_matching.api.serve", help = "Chạy search API (uvicorn); --workers, --cpus, --db, --ground-truth" }
 bench-extract = { cmd = "python -m benchmarks.bench_extract", help = "Bake-off, ablation A0–A3, tái lập trích xuất (SPEC §5.1/5.2/5.9), cần GPU; --suite" }
-fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
+ui-install = { cmd = "pnpm --dir ui install --frozen-lockfile", help = "Cài gói UI đúng theo pnpm-lock.yaml" }
+ui-check = { cmd = "pnpm --dir ui run check", help = "UI: Biome, tsc --noEmit, Vitest (khai báo trong ui/package.json)" }
+ui-fix = { cmd = "pnpm --dir ui run fix", help = "UI: tự sửa định dạng và lint bằng Biome" }
+ui-build = { cmd = "pnpm --dir ui run build", help = "Build UI tĩnh vào ui/dist (poe demo phục vụ ở /)" }
+fix = { sequence = ["fmt", "lint-fix", "ui-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [
     "lock-check",
     "fmt-check",
@@ -84,6 +88,8 @@ check = { sequence = [
     "types",
     "conventions",
     "test",
+    "ui-install",
+    "ui-check",
 ], help = "Toàn bộ cổng chất lượng, bắt buộc xanh trước khi commit" }
 
 # ---------------------------------------------------------------------------

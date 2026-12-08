@@ -70,3 +70,18 @@ uv run poe bpmn                           # kịch bản end-to-end của BPMN s
 uv run poe bias-test --extract            # kiểm thử thiên lệch, cả mức oracle và mức trích xuất
 uv run poe design-draft                   # sinh docs/DESIGN_DRAFT.md từ benchmarks/results
 ```
+
+## M7: demo UI
+
+Cần Node 24 và pnpm (phiên bản ghim ở `ui/package.json`).
+
+```powershell
+uv run poe ui-install
+uv run poe ui-build
+uv run poe demo                           # replay, không cần GPU; --backend llm để trích xuất thật
+```
+
+Mở http://127.0.0.1:8000 và bấm "Chạy Một ngày làm việc". Nhãn REPLAY nghĩa là IR dựng sẵn từ
+ground truth. Thêm `--recruiter-mock` nếu muốn task duyệt tự hoàn thành.
+
+Khi sửa UI, chạy `pnpm --dir ui dev` (proxy API sang cổng 8000).
