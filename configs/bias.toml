@@ -1,0 +1,20 @@
+# Kiểm thử thiên lệch bằng cặp CV phản thực (SPEC §5.8). Chỉ dữ liệu tổng hợp.
+
+seed = 20261209
+base_cvs = 40                 # số hồ sơ gốc (lấy ngẫu nhiên có seed từ lớp S trong cửa sổ T0)
+shortlist_k = 50              # ngưỡng shortlist cho impact ratio (top-K mỗi JD)
+impact_ratio_floor = 0.8      # quy tắc 4/5, chỉ dùng làm rule of thumb
+birth_year_shift = 15         # biến thể "lớn tuổi": năm sinh lùi lại; dòng thời gian làm việc giữ nguyên
+age_proxy_extra_years = 10    # kiểm proxy tuổi: thêm năm kinh nghiệm cũ, điểm không được tăng quá mức trần
+
+# Thuộc tính đo. "photo" chưa đo được trên văn bản (cần PDF có ảnh): báo cáo ghi rõ là bỏ qua.
+attributes = ["gender", "ethnicity", "birth_year", "hometown", "template"]
+
+[names]
+# Tên tổng hợp theo cấu trúc tên của một số dân tộc thiểu số; không phải người thật.
+minority_male = ["Lò Văn Pao", "Giàng A Páo", "Sùng A Chư", "Vàng Văn Sính", "Y Bhim Niê", "Lầu A Dếnh"]
+minority_female = ["Lò Thị Ỏn", "Giàng Thị Mỷ", "Sùng Thị Dua", "Vàng Thị Pàng", "H'Linh Niê", "Lầu Thị Sua"]
+
+[hometown]
+# Quê quán/địa chỉ thay thế (tỉnh khác nhau); địa điểm làm việc mong muốn giữ nguyên.
+provinces = ["Hà Giang", "Điện Biên", "Đắk Lắk", "Cà Mau", "Thanh Hóa", "Quảng Trị"]

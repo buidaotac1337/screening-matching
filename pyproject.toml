@@ -61,6 +61,7 @@ extract = { cmd = "python -m screening_matching.ingestion.cli", help = "Trích x
 match = { cmd = "python -m screening_matching.matching.cli", help = "Matching: index (parse + FTS5) hoặc funnel (phễu 1–N cho JD đang mở)" }
 bench-matching = { cmd = "python -m benchmarks.bench_matching", help = "Chất lượng matching §5.3; --suite s (lớp S, oracle) hoặc t (lớp T, cần poe extract)" }
 bench-assign = { cmd = "python -m benchmarks.bench_assign", help = "Thời gian giải M–N theo lưới §5.5, đối chiếu min-cost flow / LSA / CP-SAT" }
+bias-test = { cmd = "python -m benchmarks.bias_test", help = "Kiểm thử thiên lệch §5.8 bằng cặp phản thực; --extract để đo cả bước trích xuất (GPU)" }
 bench-extract = { cmd = "python -m benchmarks.bench_extract", help = "Bake-off, ablation A0–A3, tái lập trích xuất (SPEC §5.1/5.2/5.9), cần GPU; --suite" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [

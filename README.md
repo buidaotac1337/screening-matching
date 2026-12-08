@@ -62,4 +62,5 @@ Mỗi request ghi một dòng vào `benchmarks/telemetry.jsonl` (không có text
 ```powershell
 uv run poe bench-matching --suite s       # chất lượng phễu trên lớp S (oracle); --suite t sau khi extract
 uv run poe bench-assign                   # M–N: min-cost flow / LSA / CP-SAT
+uv run poe bias-test --extract            # kiểm thử thiên lệch, cả mức oracle và mức trích xuất
 ```
