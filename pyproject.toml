@@ -1,0 +1,148 @@
+[project]
+name = "screening-matching"
+version = "0.1.0"
+description = "PoC sàng lọc và ghép CV–JD: trích xuất bằng SLM, matching, tìm kiếm có cache (xem SPEC.md)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+# Thư viện runtime được thêm theo từng mốc bằng `uv add <gói>`; phiên bản chính xác nằm trong uv.lock.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=1.18",
+    "poethepoet>=0.37",
+    "pre-commit>=4.3",
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13"
+
+# ---------------------------------------------------------------------------
+# Quy ước dự án: nguồn duy nhất cho các giới hạn mà tools/check_conventions.py áp dụng.
+# ---------------------------------------------------------------------------
+[tool.screening_matching.conventions]
+max_lines = 350
+
+# ---------------------------------------------------------------------------
+# Lệnh chạy: `uv run poe <task>`. Đây là nơi duy nhất định nghĩa lệnh kiểm tra.
+# ---------------------------------------------------------------------------
+[tool.poe.tasks]
+fmt = { cmd = "ruff format .", help = "Định dạng mã Python" }
+fmt-check = { cmd = "ruff format --check .", help = "Kiểm tra định dạng, không sửa" }
+lint = { cmd = "ruff check .", help = "Lint Python (gồm docstring, type hint, import)" }
+lint-fix = { cmd = "ruff check --fix .", help = "Lint và tự sửa lỗi an toàn" }
+types = { cmd = "mypy", help = "Kiểm tra kiểu tĩnh (strict)" }
+conventions = { cmd = "python tools/check_conventions.py", help = "Độ dài file, cấm barrel" }
+lock-check = { cmd = "uv lock --check", help = "uv.lock khớp với pyproject.toml" }
+test = { cmd = "pytest", help = "Chạy test" }
+fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
+check = { sequence = [
+    "lock-check",
+    "fmt-check",
+    "lint",
+    "types",
+    "conventions",
+    "test",
+], help = "Toàn bộ cổng chất lượng, bắt buộc xanh trước khi commit" }
+
+# ---------------------------------------------------------------------------
+# Ruff: lint + format.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "tools"]
+
+[tool.ruff.lint]
+select = [
+    "F",     # pyflakes
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "I",     # isort
+    "N",     # pep8-naming
+    "D",     # pydocstyle: docstring bắt buộc
+    "UP",    # pyupgrade
+    "ANN",   # type hint bắt buộc
+    "ASYNC", # flake8-async
+    "S",     # bandit
+    "BLE",   # cấm except Exception trần
+    "FBT",   # cấm tham số bool vị trí
+    "B",     # bugbear
+    "A",     # không che builtin
+    "C4",    # comprehension
+    "C90",   # độ phức tạp mccabe
+    "DTZ",   # datetime phải có timezone
+    "EM",    # thông điệp exception
+    "PIE",
+    "T20",   # cấm print
+    "PT",    # pytest style
+    "RET",
+    "SIM",
+    "TID",   # cấm import tương đối
+    "ARG",   # tham số không dùng
+    "PTH",   # dùng pathlib
+    "ERA",   # cấm code bị comment
+    "PL",    # pylint
+    "TRY",
+    "PERF",
+    "LOG",
+    "G",
+    "RUF",
+]
+
+# Tài liệu dự án dùng gạch nối dài trong "CV–JD", "1–N", "M–N".
+allowed-confusables = ["–"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",    # pytest dùng assert
+    "PLR2004", # giá trị kỳ vọng trong test
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+known-first-party = ["screening_matching", "tools"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+
+# ---------------------------------------------------------------------------
+# Mypy: strict.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "tools"]
+mypy_path = "src"
+explicit_package_bases = true
+warn_unreachable = true
+enable_error_code = [
+    "ignore-without-code",
+    "redundant-expr",
+    "truthy-bool",
+    "possibly-undefined",
+]
+
+# ---------------------------------------------------------------------------
+# Pytest.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true

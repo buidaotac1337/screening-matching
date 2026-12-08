@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Node / UI
+node_modules/
+ui/dist/
+
+# Dữ liệu sinh ra và model (tái tạo từ seed / tải lại theo sha256 trong manifest)
+data/*.sqlite
+data/*.sqlite-*
+data/docs/
+models/
+*.gguf
+
+# Kết quả chạy
+benchmarks/telemetry.jsonl
+benchmarks/results/
+
+# Bí mật và cấu hình máy cục bộ
+.env
+.env.*
+.claude/settings.local.json
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,20 @@
+# Chuẩn hóa xuống dòng LF trong repo để diff và hash tái lập được trên mọi hệ điều hành.
+* text=auto eol=lf
+
+# Script chỉ chạy trên Windows giữ CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# File nhị phân: không diff, không đổi xuống dòng.
+*.pdf binary
+*.docx binary
+*.png binary
+*.jpg binary
+*.gguf binary
+*.sqlite binary
+*.db binary
+
+# Lock file: không merge thủ công.
+uv.lock -diff linguist-generated=true
+pnpm-lock.yaml -diff linguist-generated=true

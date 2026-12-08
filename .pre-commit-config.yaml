@@ -1,0 +1,45 @@
+# Mọi hook chạy công cụ qua `uv run --locked`, nên phiên bản công cụ chỉ được pin ở một chỗ: uv.lock.
+# Cài đặt một lần: `uv run pre-commit install`
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: uv-lock-check
+        name: uv.lock khớp pyproject.toml
+        entry: uv lock --check
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --locked ruff format --check
+        language: system
+        types_or: [python, pyi]
+
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --locked ruff check
+        language: system
+        types_or: [python, pyi]
+
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run --locked mypy
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+
+      - id: conventions
+        name: quy ước (độ dài file, cấm barrel)
+        entry: uv run --locked python tools/check_conventions.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: commit-msg
+        name: commit message (cấm trailer Co-Authored-By)
+        entry: uv run --locked python tools/check_commit_msg.py
+        language: system
+        stages: [commit-msg]

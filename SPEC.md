@@ -145,8 +145,14 @@ Tất cả tham số K và cửa sổ thời gian nằm trong `configs/matching.
 
 ## 3. Cấu trúc thư mục
 
+Quy tắc code, môi trường và công cụ kiểm tra nằm trong [AGENTS.md](AGENTS.md). Package Python dùng
+src layout: các module dưới đây nằm trong `src/screening_matching/`.
+
 ```text
-cv-screening-poc/
+screening-matching/
+├── AGENTS.md                    # Quy tắc cho agent/người (SSOT); CLAUDE.md import file này
+├── pyproject.toml, uv.lock      # Môi trường khóa bằng uv; task `uv run poe check`
+├── tools/                       # Script kiểm tra quy ước, hook commit-msg
 ├── configs/
 │   ├── manifest.json            # Pin toàn bộ version/hash (§4I)
 │   ├── matching.yaml            # K của phễu, cửa sổ T0, lazy_cap_per_jd, cap mặc định, chính sách M–N
@@ -162,7 +168,7 @@ cv-screening-poc/
 ├── data/
 │   ├── mock_db.sqlite
 │   └── docs/                    # PDF/DOCX tổng hợp của lớp T
-├── src/
+├── src/screening_matching/
 │   ├── gen/
 │   │   ├── profiles.py          # Sinh hồ sơ có cấu trúc (ground truth)
 │   │   ├── render_text.py       # Render text rẻ bằng template (lớp S)

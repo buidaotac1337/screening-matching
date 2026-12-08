@@ -1,0 +1,21 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # --locked: lỗi nếu uv.lock lệch pyproject.toml, không tự cập nhật lock.
+      - run: uv sync --locked
+
+      - run: uv run --locked poe check
