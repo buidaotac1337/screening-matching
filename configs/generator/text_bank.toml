@@ -1,0 +1,107 @@
+# Kho từ và mẫu câu để render CV/JD tổng hợp (SPEC §4A). Mọi tên người, công ty, trường đều là
+# tổ hợp ngẫu nhiên, không nhằm chỉ người hay tổ chức có thật.
+
+[names]
+surnames = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý", "Đinh", "Trịnh", "Mai", "Tạ"]
+middle_male = ["Văn", "Đức", "Minh", "Quang", "Hữu", "Thành", "Tuấn", "Gia", "Công", "Xuân"]
+middle_female = ["Thị", "Ngọc", "Thu", "Thanh", "Phương", "Mỹ", "Bảo", "Hoài", "Khánh", "Diệu"]
+given_male = ["Anh", "Bình", "Cường", "Dũng", "Đạt", "Hải", "Hiếu", "Hoàng", "Hùng", "Huy", "Khoa", "Long", "Nam", "Phong", "Quân", "Sơn", "Thắng", "Trung", "Tú", "Vinh"]
+given_female = ["An", "Chi", "Dung", "Giang", "Hà", "Hạnh", "Hằng", "Hương", "Lan", "Linh", "Mai", "Ngân", "Nhung", "Oanh", "Phương", "Quyên", "Thảo", "Trang", "Uyên", "Yến"]
+
+[orgs]
+company_prefix_vi = ["Công ty TNHH", "Công ty Cổ phần", "Công ty TNHH MTV"]
+company_core = ["Sao Mai", "Bình Minh", "Hải Đăng", "Tân Việt", "Lạc Hồng", "Phương Nam", "Trường Sơn", "Nam Long", "Kim Ngân", "Đông Á", "Thiên Phúc", "An Khang", "Hưng Thịnh", "Việt Tiến", "Hòa Bình", "Minh Long", "Sông Hàn", "Cửu Long", "Tây Nguyên", "Ánh Dương"]
+company_suffix = ["Software", "Technology", "Solutions", "Digital", "Tech", "Systems", "Labs", "Data"]
+school_kind_vi = ["Trường Đại học Công nghệ", "Trường Đại học Kỹ thuật", "Trường Đại học Khoa học", "Học viện Công nghệ", "Trường Cao đẳng Kỹ thuật"]
+school_kind_en = ["University of Technology", "University of Engineering", "University of Science", "Institute of Technology", "Technical College"]
+school_place = ["Sông Hồng", "Phương Nam", "Duyên Hải", "Trung Bộ", "Tây Đô", "Đông Bắc", "Cao Nguyên", "Bắc Hà"]
+districts = ["Cầu Giấy", "Đống Đa", "Thanh Xuân", "Hai Bà Trưng", "Quận 1", "Quận 3", "Bình Thạnh", "Thủ Đức", "Hải Châu", "Sơn Trà"]
+
+[education]
+field_vi = ["Công nghệ thông tin", "Khoa học máy tính", "Kỹ thuật phần mềm", "Hệ thống thông tin", "Điện tử viễn thông", "Toán tin"]
+field_en = ["Information Technology", "Computer Science", "Software Engineering", "Information Systems", "Electronics and Telecommunications", "Applied Mathematics"]
+
+[education.degree_vi]
+bachelor = "Cử nhân"
+engineer = "Kỹ sư"
+master = "Thạc sĩ"
+college = "Cao đẳng"
+certificate = "Chứng chỉ"
+
+[education.degree_en]
+bachelor = "Bachelor"
+engineer = "Engineer"
+master = "Master"
+college = "College diploma"
+certificate = "Certificate"
+
+[seniority_prefix]
+intern_en = "Intern"
+intern_vi = "Thực tập sinh"
+fresher_en = "Fresher"
+fresher_vi = "Fresher"
+junior_en = "Junior"
+junior_vi = "Junior"
+middle_en = ""
+middle_vi = ""
+senior_en = "Senior"
+senior_vi = "Senior"
+lead_en = "Tech Lead"
+lead_vi = "Trưởng nhóm"
+manager_en = "Engineering Manager"
+manager_vi = "Quản lý kỹ thuật"
+
+[languages]
+vi = ["Tiếng Anh giao tiếp", "Tiếng Anh (TOEIC 650)", "Tiếng Anh (TOEIC 800)", "Tiếng Anh (IELTS 6.5)", "Tiếng Nhật (N3)", "Tiếng Hàn (TOPIK 3)"]
+en = ["English (conversational)", "English (TOEIC 650)", "English (TOEIC 800)", "English (IELTS 6.5)", "Japanese (JLPT N3)", "Korean (TOPIK 3)"]
+
+[domains]
+vi = ["hệ thống thanh toán", "ứng dụng thương mại điện tử", "nền tảng quản lý nhân sự", "cổng thông tin khách hàng", "hệ thống đặt vé", "ứng dụng ngân hàng số", "nền tảng học trực tuyến", "hệ thống quản lý kho", "ứng dụng giao đồ ăn", "hệ thống CRM"]
+en = ["payment system", "e-commerce platform", "HR management platform", "customer portal", "ticket booking system", "digital banking app", "e-learning platform", "warehouse management system", "food delivery app", "CRM system"]
+
+[sections.vi]
+contact = "Thông tin liên hệ"
+summary = "Mục tiêu nghề nghiệp"
+experience = "Kinh nghiệm làm việc"
+education = "Học vấn"
+skills = "Kỹ năng"
+languages = "Ngoại ngữ"
+learning = "Đang tìm hiểu"
+preference = "Nơi làm việc mong muốn"
+present = "nay"
+projects = "Dự án tiêu biểu"
+jd_must = "Yêu cầu bắt buộc"
+jd_nice = "Ưu tiên"
+jd_years = "Kinh nghiệm tối thiểu (năm)"
+jd_location = "Địa điểm làm việc"
+jd_remote = "Có thể làm từ xa"
+jd_cap = "Số lượng tuyển"
+
+[sections.en]
+contact = "Contact"
+summary = "Career objective"
+experience = "Work experience"
+education = "Education"
+skills = "Skills"
+languages = "Languages"
+learning = "Currently learning"
+preference = "Preferred work location"
+present = "Present"
+projects = "Selected projects"
+jd_must = "Must have"
+jd_nice = "Nice to have"
+jd_years = "Minimum experience (years)"
+jd_location = "Work location"
+jd_remote = "Remote allowed"
+jd_cap = "Openings"
+
+[sentences]
+# {s1}, {s2}: kỹ năng; {d}: lĩnh vực; {n}: số. Mỗi gạch đầu dòng chọn ngẫu nhiên một mẫu.
+summary_vi = ["Có {y} năm kinh nghiệm làm {t}, mong muốn phát triển trong môi trường chuyên nghiệp.", "Định hướng trở thành {t} giỏi, tập trung vào chất lượng sản phẩm.", "Mong muốn đóng góp kinh nghiệm {y} năm vào các dự án quy mô lớn."]
+summary_en = ["{y} years of experience as a {t}, looking for a professional environment to grow.", "Aiming to become a strong {t}, focused on product quality.", "Hoping to bring {y} years of experience to large-scale projects."]
+bullet_vi = ["Phát triển {d} sử dụng {s1} và {s2}.", "Thiết kế và triển khai module {d} với {s1}.", "Tối ưu hiệu năng {d}, giảm {n}% thời gian phản hồi nhờ {s1}.", "Viết tài liệu kỹ thuật và review code cho nhóm {n} người.", "Tích hợp {s1} vào {d}, phối hợp với nhóm {s2}.", "Bảo trì và sửa lỗi cho {d} trên nền tảng {s1}.", "Tham gia phân tích yêu cầu và ước lượng công việc cho {d}.", "Xây dựng quy trình kiểm thử cho {d} bằng {s1}."]
+bullet_en = ["Developed the {d} using {s1} and {s2}.", "Designed and implemented {d} modules with {s1}.", "Optimized {d} performance, cutting response time by {n}% with {s1}.", "Wrote technical documentation and reviewed code for a team of {n}.", "Integrated {s1} into the {d}, working with the {s2} team.", "Maintained and fixed bugs in the {d} built on {s1}.", "Took part in requirement analysis and estimation for the {d}.", "Built the test process for the {d} with {s1}."]
+# Trộn Việt–Anh: thay cụm tiếng Việt bằng cụm tiếng Anh hay gặp trong CV IT.
+code_mix = [["Phát triển", "Develop"], ["Thiết kế", "Design"], ["Tối ưu", "Optimize"], ["sửa lỗi", "fix bug"], ["kiểm thử", "test"], ["triển khai", "deploy"], ["tài liệu kỹ thuật", "technical document"], ["phân tích yêu cầu", "requirement analysis"]]
+jd_intro_vi = ["Chúng tôi cần tuyển {t} cho dự án {d}.", "Tuyển {t} tham gia phát triển {d}."]
+jd_intro_en = ["We are hiring a {t} for our {d}.", "Looking for a {t} to build our {d}."]

@@ -6,7 +6,14 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 # Thư viện runtime được thêm theo từng mốc bằng `uv add <gói>`; phiên bản chính xác nằm trong uv.lock.
-dependencies = []
+dependencies = [
+    "fpdf2>=2.9.0",
+    "jsonschema>=4.26.0",
+    "numpy>=2.5.5",
+    "pypdf>=7.3.1",
+    "python-docx>=1.2.0",
+    "scipy>=1.18.1",
+]
 
 [dependency-groups]
 dev = [
@@ -15,6 +22,8 @@ dev = [
     "pre-commit>=4.3",
     "pytest>=8.4",
     "ruff>=0.14",
+    "scipy-stubs>=1.18.1.1",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [build-system]
@@ -45,6 +54,7 @@ test = { cmd = "pytest", help = "Chạy test" }
 migrate = { cmd = "python -m screening_matching.storage.migrate", help = "Áp migration SQLite (mặc định data/mock_db.sqlite)" }
 manifest = { cmd = "python -m screening_matching.repro.cli", help = "Sinh configs/manifest.json; cần --model <id>" }
 bench-capacity = { cmd = "python -m benchmarks.bench_capacity", help = "Đo năng lực M0 (SPEC §10.4), cần GPU" }
+gen-data = { cmd = "python -m screening_matching.gen.cli", help = "Sinh dữ liệu tổng hợp lớp S/T (SPEC §4A); --s-cvs, --t-cvs, --force" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [
     "lock-check",
@@ -108,6 +118,8 @@ allowed-confusables = ["–", "×"]
     "S101",    # pytest dùng assert
     "PLR2004", # giá trị kỳ vọng trong test
 ]
+# Bảng mã TCVN3 cố ý chứa ký tự Latin-1 trông giống dấu câu (đó chính là mã của chữ có dấu).
+"src/screening_matching/text/legacy_encoding.py" = ["RUF001"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -116,7 +128,7 @@ convention = "google"
 ban-relative-imports = "all"
 
 [tool.ruff.lint.isort]
-known-first-party = ["screening_matching", "tools", "benchmarks"]
+known-first-party = ["screening_matching", "tools", "benchmarks", "tests"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

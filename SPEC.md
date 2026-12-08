@@ -163,6 +163,7 @@ screening-matching/
 │   ├── scheduler.toml           # Độ ưu tiên hàng đợi, số slot, ngưỡng CV dài
 │   ├── scoring_weights.toml     # Trọng số heuristic (có version)
 │   ├── generator.toml           # Tham số sinh dữ liệu: quy mô, tỷ lệ VN/EN, mức nhiễu, seed
+│   ├── generator/               # Nhóm vai trò, kho từ/mẫu câu, alias giữ lại của bộ sinh
 │   ├── ir_schema.json           # JSON Schema của IR (nguồn gốc duy nhất)
 │   ├── schema.gbnf              # SINH TỰ ĐỘNG từ ir_schema.json, không sửa tay
 │   ├── prompts/extract_v1.txt   # Prompt trích xuất (phần prefix cố định)
@@ -174,12 +175,15 @@ screening-matching/
 │   ├── mock_db.sqlite
 │   └── docs/                    # PDF/DOCX tổng hợp của lớp T
 ├── src/screening_matching/
-│   ├── gen/
-│   │   ├── profiles.py          # Sinh hồ sơ có cấu trúc (ground truth)
-│   │   ├── render_text.py       # Render text rẻ bằng template (lớp S)
-│   │   ├── render_docs.py       # Render PDF/DOCX nhiều template (lớp T)
+│   ├── gen/                     # Bộ sinh (M1); điểm vào: gen/cli.py
+│   │   ├── profiles.py, career.py, jds.py  # Hồ sơ, dòng thời gian công việc, JD + hard negative
+│   │   ├── render_cv.py, document.py       # Render CV ra cấu trúc trung gian / text (lớp S)
+│   │   ├── render_pdf.py, render_docx.py   # 5 template PDF/DOCX (lớp T)
 │   │   ├── noise.py             # Nhiễu có kiểm soát + noise_manifest
-│   │   └── relevance.py         # Nhãn liên quan 0–3 + hard negative
+│   │   ├── relevance.py         # Nhãn liên quan 0–3 (ma trận thưa)
+│   │   └── data_hash.py         # Hash nội dung để kiểm tái lập
+│   ├── text/                    # Chuẩn Unicode, bỏ dấu, TCVN3, chuẩn hóa ký hiệu FTS5
+│   ├── skills/taxonomy.py       # skills_master + skills_alias
 │   ├── parse.py                 # PDF/DOCX → text
 │   ├── extractor.py             # llama.cpp client, 2 chế độ audit/throughput
 │   ├── validate.py              # Validate sau khi sinh bằng jsonschema
@@ -225,6 +229,14 @@ screening-matching/
 
 **Nguyên tắc:** sinh **hồ sơ có cấu trúc trước** (đây là ground truth), rồi mới render ra văn bản. Mọi bước ngẫu nhiên đều dùng seed trong `generator.toml`.
 
+**Cài đặt (M1, package `gen/`, chạy `uv run poe gen-data`):**
+
+- Mỗi CV/JD có RNG riêng tạo từ `(seed, loại, mã)`. Nhờ vậy CV thứ *i* giống hệt nhau ở mọi quy mô (5k/50k/400k), và sinh song song theo khối vẫn tất định. Ghi DB chỉ ở tiến trình chính (B6).
+- Dữ liệu tĩnh nằm trong `configs/generator/`: `roles.toml` (19 nhóm vai trò, kỹ năng lõi/tùy chọn), `text_bank.toml` (tên, công ty, trường hư cấu, mẫu câu VI/EN), `heldout_aliases.csv` (cách viết kỹ năng **không** có trong `skills_alias.csv`, để thử bước embedding §4D).
+- "Tạo lại cho cùng hash" được kiểm bằng **hash nội dung**: từng bảng đọc theo khóa chính ở dạng JSON chuẩn, cộng sha256 từng file PDF/DOCX (`gen/data_hash.py`). File SQLite không giống từng byte nên không hash trực tiếp. PDF/DOCX cố định metadata và thời điểm trong zip. Hash ghi vào `data/<db>.dataset.json` cùng dấu vân tay của config + code bộ sinh và sha256 của font.
+- Lớp S coi như đã trích xuất xong: có `doc_text` và `identity_vault`. Lớp T chỉ có file; `doc_text` và danh tính có sau bước parse/trích xuất (M2).
+- Số năm kinh nghiệm luôn suy ra từ mốc thời gian công việc; năm sinh suy từ năm tốt nghiệp. Proxy tuổi vì vậy giống dữ liệu thật (§4K, §5.8).
+
 | Lớp | Quy mô | Nội dung | Dùng để |
 |---|---|---|---|
 | **S (scale)** | 400.000 CV | Hồ sơ có cấu trúc + text render rẻ bằng template (không qua LLM), mốc thời gian nộp trải nhiều năm | Phễu, matching, M–N, độ trễ ở quy mô thật. Dùng IR "oracle" lấy từ ground truth |
@@ -243,8 +255,8 @@ Lớp S có thể chạy ở các mức 5k / 50k / 400k để vẽ đường con
   - Trộn Việt–Anh trong một câu.
   - Mất dấu.
   - Lẫn NFC và NFD.
-  - Một ít text font TCVN3/VNI cũ.
-- Lỗi do PDF: ngắt dòng giữa từ, đảo cột, header/footer lặp lại. Các lỗi này phải sinh ra thật bằng cách render rồi parse, không giả lập trên chuỗi.
+  - Một ít text font TCVN3 cũ (chỉ lớp T, vì phải đi qua file thật). Bảng mã ở `text/legacy_encoding.py`, dùng chung cho bộ sinh và bộ chuẩn hóa §4D. VNI chưa làm.
+- Lỗi do PDF: ngắt dòng giữa từ, đảo cột, header/footer lặp lại. Các lỗi này phải sinh ra thật bằng cách render rồi parse, không giả lập trên chuỗi. Ba template PDF (`pdf_classic`: header/footer lặp; `pdf_two_column`: hai cột vẽ xen kẽ từng hàng; `pdf_hyphenated`: cột hẹp, ngắt từ bằng gạch nối) và hai template DOCX (`docx_table`, `docx_modern`); template được ghi vào `noise_manifest`.
 
 **Nhãn liên quan:** mỗi cặp (CV, JD) có nhãn 0–3, tính bằng công thức từ ground truth và ghi trong `relevance.py`. Thêm **hard negative** có chủ đích:
 
@@ -252,7 +264,9 @@ Lớp S có thể chạy ở các mức 5k / 50k / 400k để vẽ đường con
 - Đủ skill nhưng sai cấp bậc.
 - Khớp từ khóa nhưng skill chỉ xuất hiện trong mục "muốn học".
 
-**Ngân sách sinh dữ liệu** (điểm nghẽn B10): lớp S chỉ dùng template. Lớp T dùng template cộng kho câu, LLM chỉ viết một phần nhỏ (ví dụ ≤20% CV), vì cùng chạy trên GPU với model trích xuất.
+Công thức: **3** = đủ must-have, đúng cấp bậc, đủ số năm liên quan, phủ ≥ 50% nice-to-have, đúng địa điểm (hoặc JD nhận remote); **2** = đủ must-have, lệch ≤ 1 cấp bậc, số năm liên quan ≥ 75% yêu cầu; **1** = đủ must-have nhưng không đạt mức 2, hoặc cùng nhóm vai trò và có ≥ 50% must-have; **0** = còn lại. Nhãn chỉ tính cho **JD đang mở**; `gt_pair_relevance` chỉ lưu cặp có nhãn ≥ 1 và mọi cặp hard negative (cặp vắng mặt có nhãn 0). Mỗi JD đang mở có 2 hồ sơ cho mỗi loại hard negative (mã `cv-h-…`), cộng thêm ngoài số CV lớp S.
+
+**Ngân sách sinh dữ liệu** (điểm nghẽn B10): lớp S chỉ dùng template. Lớp T dùng template cộng kho câu, LLM chỉ viết một phần nhỏ (ví dụ ≤20% CV), vì cùng chạy trên GPU với model trích xuất. **Bản M1 chưa dùng LLM** (`llm_writer = null` trong manifest dữ liệu): toàn bộ lời văn từ kho câu.
 
 **Nếu dùng LLM để viết lời văn CV**, model đó phải **khác họ** với model trích xuất. Ghi model này vào manifest của bộ sinh.
 

@@ -1,4 +1,6 @@
 # Cấu hình riêng của từng máy. Sao chép thành configs/local.toml (đã gitignore) rồi sửa.
-# Biến môi trường SM_MODELS_DIR và SM_LLAMA_BIN_DIR, nếu có, được ưu tiên hơn file này.
+# Biến môi trường SM_MODELS_DIR, SM_LLAMA_BIN_DIR, SM_FONTS_DIR, nếu có, được ưu tiên hơn file này.
 models_dir = "D:/models"
 llama_bin_dir = "D:/models/bin/llama-cpp-vulkan"
+# Font TTF có đủ chữ tiếng Việt để render PDF lớp T (SPEC §4A).
+fonts_dir = "C:/Windows/Fonts"

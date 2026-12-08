@@ -19,6 +19,7 @@ ui/dist/
 data/*.sqlite
 data/*.sqlite-*
 data/docs/
+data/*.dataset.json
 models/
 *.gguf
 

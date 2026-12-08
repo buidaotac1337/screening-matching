@@ -1,0 +1,252 @@
+alias,canonical_id
+Java,java
+Java Core,java
+Java 8,java
+Java 17,java
+J2EE,java
+Java EE,java
+Kotlin,kotlin
+Kotlin/JVM,kotlin
+Scala,scala
+C#,csharp
+C Sharp,csharp
+CSharp,csharp
+C#.NET,csharp
+Python,python
+Python 3,python
+Python3,python
+JavaScript,javascript
+JS,javascript
+Javascript ES6,javascript
+ES6,javascript
+ECMAScript,javascript
+TypeScript,typescript
+TS,typescript
+Go,go
+Golang,go
+Rust,rust
+C++,cpp
+C/C++,cpp
+CPP,cpp
+C,c
+PHP,php
+Ruby,ruby
+Swift,swift
+Objective-C,objective_c
+ObjC,objective_c
+Objective C,objective_c
+Dart,dart
+SQL,sql
+T-SQL,sql
+PL/SQL,sql
+SQL queries,sql
+Bash,bash
+Shell script,bash
+Shell,bash
+Solidity,solidity
+Spring Boot,spring_boot
+SpringBoot,spring_boot
+Spring-Boot,spring_boot
+Spring Framework,spring
+Spring MVC,spring
+Spring Core,spring
+Hibernate,hibernate
+.NET,dotnet
+.NET Core,dotnet
+dotnet,dotnet
+.NET Framework,dotnet
+Dot Net,dotnet
+ASP.NET Core,aspnet_core
+ASP.NET,aspnet_core
+ASP.NET MVC,aspnet_core
+ASP .NET Core,aspnet_core
+Entity Framework,entity_framework
+EF Core,entity_framework
+EntityFramework,entity_framework
+Django,django
+Flask,flask
+FastAPI,fastapi
+Node.js,nodejs
+NodeJS,nodejs
+Node,nodejs
+Node JS,nodejs
+Express.js,expressjs
+ExpressJS,expressjs
+Express,expressjs
+NestJS,nestjs
+Nest.js,nestjs
+Nest,nestjs
+React,react
+ReactJS,react
+React.js,react
+React JS,react
+Vue.js,vuejs
+Vue,vuejs
+VueJS,vuejs
+Vue 3,vuejs
+Angular,angular
+AngularJS,angular
+Angular 2+,angular
+Next.js,nextjs
+NextJS,nextjs
+Next,nextjs
+Redux,redux
+HTML/CSS,html_css
+HTML5,html_css
+CSS3,html_css
+HTML,html_css
+CSS,html_css
+HTML5/CSS3,html_css
+Tailwind CSS,tailwindcss
+Tailwind,tailwindcss
+TailwindCSS,tailwindcss
+Laravel,laravel
+Ruby on Rails,rails
+RoR,rails
+Rails,rails
+Android,android
+Android SDK,android
+Android Native,android
+iOS,ios
+iOS SDK,ios
+iOS Native,ios
+Flutter,flutter
+React Native,react_native
+ReactNative,react_native
+RN,react_native
+Firebase,firebase
+Unity,unity
+MySQL,mysql
+MariaDB,mysql
+PostgreSQL,postgresql
+Postgres,postgresql
+PostgresSQL,postgresql
+PSQL,postgresql
+SQL Server,sql_server
+MS SQL,sql_server
+MSSQL,sql_server
+Microsoft SQL Server,sql_server
+SQLServer,sql_server
+Oracle Database,oracle_db
+Oracle,oracle_db
+Oracle DB,oracle_db
+MongoDB,mongodb
+Mongo DB,mongodb
+Redis,redis
+Elasticsearch,elasticsearch
+Elastic Search,elasticsearch
+ELK,elasticsearch
+Kafka,kafka
+Apache Kafka,kafka
+RabbitMQ,rabbitmq
+Docker,docker
+Kubernetes,kubernetes
+K8s,kubernetes
+Terraform,terraform
+Ansible,ansible
+Jenkins,jenkins
+GitLab CI,gitlab_ci
+GitLab CI/CD,gitlab_ci
+Gitlab-CI,gitlab_ci
+GitHub Actions,github_actions
+CI/CD,ci_cd
+CICD,ci_cd
+CI CD,ci_cd
+Prometheus,prometheus
+Grafana,grafana
+Nginx,nginx
+Linux,linux
+AWS,aws
+Amazon AWS,aws
+AWS Cloud,aws
+Azure,azure
+Microsoft Azure,azure
+Azure Cloud,azure
+Google Cloud,gcp
+GCP,gcp
+Google Cloud Platform,gcp
+Microservices,microservices
+Microservice,microservices
+Micro-services,microservices
+REST API,rest_api
+RESTful API,rest_api
+RESTful,rest_api
+REST,rest_api
+Restful APIs,rest_api
+GraphQL,graphql
+gRPC,grpc
+WebSocket,websocket
+System Design,system_design
+Design Patterns,design_patterns
+Design Pattern,design_patterns
+OOP,oop
+Object-Oriented Programming,oop
+Lập trình hướng đối tượng,oop
+Git,git
+GitHub,git
+GitLab,git
+Jira,jira
+Agile/Scrum,agile_scrum
+Scrum,agile_scrum
+Agile,agile_scrum
+Kanban,agile_scrum
+Apache Spark,spark
+Spark,spark
+PySpark,spark
+Hadoop,hadoop
+Apache Airflow,airflow
+Airflow,airflow
+dbt,dbt
+ETL,etl
+Data Warehouse,data_warehouse
+DWH,data_warehouse
+Kho dữ liệu,data_warehouse
+Pandas,pandas
+NumPy,numpy
+scikit-learn,scikit_learn
+sklearn,scikit_learn
+Scikit Learn,scikit_learn
+TensorFlow,tensorflow
+TF,tensorflow
+Keras,tensorflow
+PyTorch,pytorch
+NLP,nlp
+Natural Language Processing,nlp
+Xử lý ngôn ngữ tự nhiên,nlp
+Computer Vision,computer_vision
+Thị giác máy tính,computer_vision
+OpenCV,computer_vision
+Power BI,power_bi
+PowerBI,power_bi
+Tableau,tableau
+Excel,excel
+MS Excel,excel
+Microsoft Excel,excel
+Selenium,selenium
+Appium,appium
+Cypress,cypress
+JUnit,junit
+pytest,pytest
+Postman,postman
+JMeter,jmeter
+Manual Testing,manual_testing
+Kiểm thử thủ công,manual_testing
+Manual Test,manual_testing
+Test Automation,test_automation
+Automation Test,test_automation
+Kiểm thử tự động,test_automation
+Automation Testing,test_automation
+Unit Testing,unit_testing
+Unit Test,unit_testing
+Embedded C,embedded_c
+C nhúng,embedded_c
+RTOS,rtos
+Microcontroller,microcontroller
+MCU,microcontroller
+Vi điều khiển,microcontroller
+UML,uml
+Business Analysis,business_analysis
+BA,business_analysis
+Phân tích nghiệp vụ,business_analysis
+Figma,figma
+SAP,sap

@@ -26,3 +26,15 @@ uv run poe manifest --model qwen3-4b-2507-q4km      # sinh configs/manifest.json
 uv run poe bench-capacity                           # đo §10.4, ghi benchmarks/results/capacity.json
 uv run poe bench-capacity --only fts                # chỉ chạy một mục
 ```
+
+## M1: dữ liệu tổng hợp
+
+Chỉ dùng dữ liệu tổng hợp. Lớp T cần font TTF có chữ tiếng Việt (`fonts_dir` trong
+`configs/local.toml`, mặc định `C:/Windows/Fonts`).
+
+```powershell
+uv run poe gen-data --force                       # 50k CV lớp S + 3k CV lớp T vào data/mock_db.sqlite
+uv run poe gen-data --s-cvs 400000 --force        # quy mô đầy đủ
+```
+
+Hash nội dung ghi ở `data/mock_db.dataset.json`; sinh lại cùng seed phải ra cùng `digest.total`.

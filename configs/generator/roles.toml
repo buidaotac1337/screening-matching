@@ -1,0 +1,138 @@
+# Nhóm vai trò dùng để sinh hồ sơ và JD tổng hợp (SPEC §4A).
+# core: kỹ năng gần như ai trong nhóm cũng có; optional: rút ngẫu nhiên vài cái.
+# weight: tỷ trọng của nhóm trong kho CV.
+
+[roles.backend_java]
+weight = 12
+title_en = "Java Backend Developer"
+title_vi = "Lập trình viên Java Backend"
+core = ["java", "spring_boot", "sql", "rest_api", "git"]
+optional = ["spring", "hibernate", "mysql", "postgresql", "oracle_db", "redis", "kafka", "rabbitmq", "docker", "kubernetes", "microservices", "aws", "linux", "junit", "design_patterns", "oop", "elasticsearch", "ci_cd", "kotlin"]
+
+[roles.backend_dotnet]
+weight = 8
+title_en = ".NET Developer"
+title_vi = "Lập trình viên .NET"
+core = ["csharp", "dotnet", "aspnet_core", "sql_server", "git"]
+optional = ["entity_framework", "azure", "rest_api", "microservices", "redis", "rabbitmq", "docker", "angular", "react", "design_patterns", "oop", "unit_testing", "ci_cd", "sql"]
+
+[roles.backend_node]
+weight = 7
+title_en = "Node.js Developer"
+title_vi = "Lập trình viên Node.js"
+core = ["javascript", "nodejs", "rest_api", "git"]
+optional = ["typescript", "expressjs", "nestjs", "mongodb", "postgresql", "mysql", "redis", "docker", "aws", "graphql", "websocket", "microservices", "kafka", "unit_testing"]
+
+[roles.backend_python]
+weight = 6
+title_en = "Python Developer"
+title_vi = "Lập trình viên Python"
+core = ["python", "sql", "rest_api", "git"]
+optional = ["django", "flask", "fastapi", "postgresql", "mysql", "redis", "docker", "aws", "linux", "pytest", "mongodb", "rabbitmq", "kubernetes"]
+
+[roles.backend_go]
+weight = 3
+title_en = "Golang Developer"
+title_vi = "Lập trình viên Golang"
+core = ["go", "rest_api", "git", "docker"]
+optional = ["grpc", "postgresql", "mysql", "redis", "kafka", "kubernetes", "microservices", "linux", "aws", "gcp", "system_design", "prometheus"]
+
+[roles.backend_php]
+weight = 5
+title_en = "PHP Developer"
+title_vi = "Lập trình viên PHP"
+core = ["php", "mysql", "git"]
+optional = ["laravel", "javascript", "html_css", "rest_api", "redis", "docker", "linux", "vuejs", "nginx", "oop"]
+
+[roles.frontend]
+weight = 10
+title_en = "Frontend Developer"
+title_vi = "Lập trình viên Frontend"
+core = ["javascript", "html_css", "git"]
+optional = ["react", "vuejs", "angular", "typescript", "nextjs", "redux", "tailwindcss", "rest_api", "graphql", "figma", "cypress", "unit_testing", "websocket"]
+
+[roles.fullstack_js]
+weight = 5
+title_en = "Fullstack JavaScript Developer"
+title_vi = "Lập trình viên Fullstack JavaScript"
+core = ["javascript", "typescript", "react", "nodejs", "git"]
+optional = ["nextjs", "expressjs", "nestjs", "mongodb", "postgresql", "html_css", "docker", "aws", "graphql", "redux", "rest_api"]
+
+[roles.mobile_android]
+weight = 4
+title_en = "Android Developer"
+title_vi = "Lập trình viên Android"
+core = ["android", "kotlin", "git"]
+optional = ["java", "firebase", "rest_api", "design_patterns", "unit_testing", "ci_cd", "oop", "websocket"]
+
+[roles.mobile_ios]
+weight = 3
+title_en = "iOS Developer"
+title_vi = "Lập trình viên iOS"
+core = ["ios", "swift", "git"]
+optional = ["objective_c", "firebase", "rest_api", "design_patterns", "unit_testing", "ci_cd", "oop"]
+
+[roles.mobile_cross]
+weight = 4
+title_en = "Mobile Developer (Flutter/React Native)"
+title_vi = "Lập trình viên Mobile đa nền tảng"
+core = ["git", "rest_api"]
+optional = ["flutter", "dart", "react_native", "javascript", "typescript", "firebase", "redux", "android", "ios"]
+# Ít nhất một trong các nhóm này phải có đủ (Flutter+Dart hoặc React Native+JS).
+any_of = [["flutter", "dart"], ["react_native", "javascript"]]
+
+[roles.data_engineer]
+weight = 4
+title_en = "Data Engineer"
+title_vi = "Kỹ sư dữ liệu"
+core = ["python", "sql", "etl"]
+optional = ["spark", "hadoop", "airflow", "dbt", "kafka", "data_warehouse", "aws", "gcp", "azure", "postgresql", "scala", "docker", "pandas"]
+
+[roles.data_analyst]
+weight = 4
+title_en = "Data Analyst"
+title_vi = "Chuyên viên phân tích dữ liệu"
+core = ["sql", "excel"]
+optional = ["power_bi", "tableau", "python", "pandas", "data_warehouse", "etl", "agile_scrum"]
+
+[roles.ml_engineer]
+weight = 3
+title_en = "AI/ML Engineer"
+title_vi = "Kỹ sư AI/ML"
+core = ["python", "pandas", "numpy"]
+optional = ["scikit_learn", "tensorflow", "pytorch", "nlp", "computer_vision", "sql", "docker", "fastapi", "spark", "aws", "gcp"]
+
+[roles.devops]
+weight = 5
+title_en = "DevOps Engineer"
+title_vi = "Kỹ sư DevOps"
+core = ["linux", "docker", "ci_cd", "git"]
+optional = ["kubernetes", "terraform", "ansible", "jenkins", "gitlab_ci", "github_actions", "aws", "azure", "gcp", "prometheus", "grafana", "nginx", "bash", "python", "go"]
+
+[roles.qa_manual]
+weight = 5
+title_en = "QA/QC Engineer (Manual)"
+title_vi = "Kỹ sư kiểm thử (Manual)"
+core = ["manual_testing", "jira"]
+optional = ["sql", "postman", "agile_scrum", "jmeter", "excel", "uml"]
+
+[roles.qa_automation]
+weight = 4
+title_en = "Automation Test Engineer"
+title_vi = "Kỹ sư kiểm thử tự động"
+core = ["test_automation", "selenium"]
+optional = ["java", "python", "javascript", "cypress", "appium", "postman", "jmeter", "ci_cd", "jira", "pytest", "junit", "sql"]
+
+[roles.embedded]
+weight = 3
+title_en = "Embedded Software Engineer"
+title_vi = "Kỹ sư phần mềm nhúng"
+core = ["c", "embedded_c", "microcontroller"]
+optional = ["cpp", "rtos", "linux", "python", "git", "bash"]
+
+[roles.business_analyst]
+weight = 3
+title_en = "Business Analyst"
+title_vi = "Chuyên viên phân tích nghiệp vụ (BA)"
+core = ["business_analysis", "uml"]
+optional = ["sql", "jira", "agile_scrum", "figma", "excel", "sap", "power_bi"]

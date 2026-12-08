@@ -12,6 +12,7 @@ from screening_matching.typed_mapping import get_str
 
 MODELS_DIR_ENV: Final = "SM_MODELS_DIR"
 LLAMA_BIN_DIR_ENV: Final = "SM_LLAMA_BIN_DIR"
+FONTS_DIR_ENV: Final = "SM_FONTS_DIR"
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,3 +102,28 @@ def load_local_paths(repo: RepoPaths) -> LocalPaths:
         models_dir=Path(models_env or get_str(table, "models_dir")),
         llama_bin_dir=Path(bin_env or get_str(table, "llama_bin_dir")),
     )
+
+
+def load_fonts_dir(repo: RepoPaths) -> Path:
+    """Thư mục font TTF dùng khi render PDF tổng hợp.
+
+    Biến môi trường ``SM_FONTS_DIR`` được ưu tiên; nếu thiếu thì đọc khóa ``fonts_dir`` trong
+    ``configs/local.toml``.
+
+    Args:
+        repo: Đường dẫn repo.
+
+    Returns:
+        Thư mục font.
+
+    Raises:
+        ConfigError: Nếu không có cả biến môi trường lẫn khóa ``fonts_dir``.
+    """
+    env = os.environ.get(FONTS_DIR_ENV)
+    if env:
+        return Path(env)
+    local_file = repo.configs / "local.toml"
+    if not local_file.is_file():
+        msg = "thiếu configs/local.toml (khóa fonts_dir) hoặc biến môi trường SM_FONTS_DIR"
+        raise ConfigError(msg)
+    return Path(get_str(read_toml(local_file), "fonts_dir"))
