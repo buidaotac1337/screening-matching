@@ -20,9 +20,10 @@ cache_prompt = false
 cache_type_k = "f16"
 cache_type_v = "f16"
 
-# Chế độ throughput: n_parallel chốt theo đo M0 (SPEC §10.5): số slot nhỏ nhất đạt ≥ 90% thông lượng cao nhất.
+# Chế độ throughput: số slot nhỏ nhất đạt ≥ 90% thông lượng cao nhất, đo trên pipeline thật ở
+# ablation M2 (SPEC §5.2, §10.5). M0 chọn 16, nhưng với prompt và grammar thật thì np = 16 chậm gần gấp đôi np = 4.
 [profiles.throughput]
-n_parallel = 16
+n_parallel = 4
 ctx_per_slot = 6144
 n_batch = 2048
 n_ubatch = 512

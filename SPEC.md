@@ -695,7 +695,7 @@ Kết luận:
 - **Grammar (A0 → A1) gần như không tốn gì** (TPOT +1–2%) và có lợi rõ: output hợp lệ tăng từ 0,90–0,92 lên 1,00, F1 kỹ năng từ 0,93 lên 0,99. Một output không hợp lệ làm mất trắng cả CV đó. Giữ grammar.
 - **Prefix cache (A1 → A2)** giảm input chưa cache 71% (2.124 → ~620 token/CV) và TTFT 2,6–2,9 lần, chất lượng giữ nguyên. Thông lượng chỉ tăng 6–18%, vì decode (~490 token output/CV) mới là phần chính (§10.1). KV hit rate đo được 0,60–0,71, sát trần P/(P+C).
 - **Prompt compact (A3)** không đáng: prefix đã được cache, nên rút prompt chỉ nhanh thêm 0–16%, trong khi đúng số năm giảm từ 0,96 xuống 0,83 và giá trị không có căn cứ tăng. Giữ prompt verbose.
-- **Song song:** pipeline thật đạt đỉnh quanh `-np 4` (26,5 CV/phút với A2), còn `-np 8` chậm hơn (23,7; bake-off 300 CV cũng ra 23,0). Mức này thấp hơn số M0 (32 CV/phút ở `-np 16`, §10.5). TPOT ở `-np 8` là 37 ms, gần gấp đôi số M0, vì prompt thật dài hơn và có thêm grammar. [KIỂM TRA] `profiles.throughput` vẫn để `-np 16` theo M0. Telemetry của lần `poe extract` trên 3.000 CV lớp T là căn cứ để chốt lại.
+- **Song song:** pipeline thật đạt đỉnh quanh `-np 4` (26,5 CV/phút với A2), còn `-np 8` chậm hơn (23,7; bake-off 300 CV cũng ra 23,0). Mức này thấp hơn số M0 (32 CV/phút ở `-np 16`, §10.5). TPOT ở `-np 8` là 37 ms, gần gấp đôi số M0, vì prompt thật dài hơn và có thêm grammar. Telemetry của `poe extract` lớp T ở `-np 16` xác nhận điều này (TPOT ~125 ms, ~15,5 CV/phút), nên `profiles.throughput` đổi sang `-np 4` (§10.5).
 
 ### 5.3 Chất lượng matching (lớp S và T)
 
@@ -943,8 +943,10 @@ So với ước tính §10.1: output dài gần **gấp đôi** (~700 thay vì ~
 **Mặc định đã chốt (trước bake-off M2):**
 
 - Model: `qwen3-4b-2507-q4km` (nhanh gấp đôi bản 9B; chọn lại theo F1 ở M2).
-- `profiles.throughput.n_parallel = 16`: quy tắc là số slot nhỏ nhất đạt ≥ 90% thông lượng cao nhất (`near_max_fraction` trong `configs/capacity.toml`). Ở np = 16 mỗi request chỉ còn ~30 tok/s (~25 s/CV), chấp nhận được vì trích xuất là việc nền.
+- ~~`profiles.throughput.n_parallel = 16`~~ (**đã đổi thành 4 ở M2**, xem dưới): quy tắc là số slot nhỏ nhất đạt ≥ 90% thông lượng cao nhất (`near_max_fraction` trong `configs/capacity.toml`). Ở np = 16 mỗi request chỉ còn ~30 tok/s (~25 s/CV), chấp nhận được vì trích xuất là việc nền.
 - KV cache f16 (vừa VRAM ở np = 16; q8_0 để dành khi tăng ctx).
 - `lazy_cap_per_jd = 200`, cửa sổ T0 = 24 tháng: giữ nguyên.
+
+**Chốt lại ở M2:** trên pipeline thật (prompt verbose ~2.100–2.500 token, grammar, prefix cache), ablation §5.2 đạt đỉnh ở np = 4 (26,5 CV/phút). Còn `poe extract` trên lớp T ở np = 16 đo được TPOT ~125 ms/token, tức ~128 tok/s tổng (np = 4 là ~235), và ~15,5 CV/phút. M0 dùng prompt ngắn hơn và không grammar nên đánh giá cao các mức song song lớn. Theo đúng quy tắc trên, `profiles.throughput.n_parallel = 4`. Chạy lại `poe extract` ở np = 4: **27,1 CV/phút**, TPOT 17,6 ms, 100% hợp lệ (nhanh gấp 1,75 lần np = 16). Backfill toàn kho 400k CV ở mức này mất ~246 giờ (~10 ngày).
 
 Bảng §10.3 với R = 32 CV/phút: CV mới hằng ngày ~6 phút; backfill cửa sổ 48k CV ~25 giờ; backfill toàn kho ~207 giờ (~8,6 ngày); lazy một JD ~6 phút; 50 JD cùng lúc ~5,2 giờ (vẫn phải trả kết quả dần).
