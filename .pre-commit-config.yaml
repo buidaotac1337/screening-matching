@@ -1,6 +1,8 @@
 # Mọi hook chạy công cụ qua `uv run --locked`, nên phiên bản công cụ chỉ được pin ở một chỗ: uv.lock.
 # Cài đặt một lần: `uv run pre-commit install`
 default_install_hook_types: [pre-commit, commit-msg]
+# Hook không khai báo `stages` chỉ chạy ở pre-commit, không chạy lại ở bước commit-msg.
+default_stages: [pre-commit]
 
 repos:
   - repo: local
