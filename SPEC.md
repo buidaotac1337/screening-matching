@@ -24,6 +24,8 @@ Ký hiệu: **[GIẢ ĐỊNH]** là số liệu nghe từ phía khách, chưa x�
 9. **Tái lập:** cache key riêng cho từng bước, manifest đầy đủ, hai chế độ chạy là audit và throughput.
 10. **Không có Flowable:** dựng **BPMN simulator** theo hợp đồng External Worker và kèm file `.bpmn20.xml` mẫu.
 11. **Quyền riêng tư và công bằng:** chỉ dùng dữ liệu tổng hợp. Tách scoring view khỏi identity vault. Tuổi chỉ hiển thị, không chấm. Có bộ kiểm thử thiên lệch.
+12. **Điểm nghẽn được nêu trước (§10):** decode của SLM là nút thắt chính, kế đến là trích xuất lazy khi mở JD. Thêm bước đo năng lực ở M0, chính sách lazy, hàng đợi ưu tiên, một writer duy nhất và T2 dạng ma trận thưa.
+13. **Demo UI (§4L):** web app React + bpmn-js vẽ chính các file BPMN, có 6 màn hình tương tác và kịch bản demo tái lập được. Không dùng n8n cho lõi điều phối.
 
 ---
 
@@ -37,7 +39,7 @@ Dựng một hệ thống độc lập mô phỏng luồng sàng lọc CV–JD g
 2. **Matching engine:** phễu lọc, chấm điểm heuristic, phân bổ M–N, software cache.
 3. **Online search:** API đọc từ cache, đo độ trễ dưới tải.
 
-Cả 3 tầng được điều phối qua một **BPMN simulator**, để sau này cắm vào Flowable mà không phải viết lại.
+Cả 3 tầng được điều phối qua một **BPMN simulator**, để sau này cắm vào Flowable mà không phải viết lại. Một **demo UI** (§4L) cho thấy luồng chạy trực tiếp trên chính sơ đồ BPMN đó.
 
 ### 1.2 Quy mô mục tiêu [GIẢ ĐỊNH]
 
@@ -77,6 +79,7 @@ PoC hoàn thành khi `docs/DESIGN_DRAFT.md` được sinh tự động và có *
 - Độ tươi của cache và chi phí invalidation (§5.7)
 - Kiểm thử thiên lệch (§5.8)
 - Tỷ lệ tái lập (§5.9)
+- Bảng năng lực và ngân sách tính từ số đo (§10.3, §10.4)
 
 Các ngưỡng đạt/không đạt về độ chính xác sẽ chốt **sau khi có baseline**. Spec này không đặt ngưỡng trước.
 
@@ -129,7 +132,14 @@ Tất cả tham số K và cửa sổ thời gian nằm trong `configs/matching.
 
 - CV mới (≤200/ngày) được trích xuất ngay.
 - Kho cũ được **backfill theo thứ tự ưu tiên**: CV mới hơn làm trước. CV cũ hơn cửa sổ T0 chỉ được trích xuất **lazy**, khi lọt qua T1 của một JD.
-- PoC phải đưa ra **dự báo thời gian backfill** dựa trên throughput đo được (§5.2).
+- PoC phải đưa ra **dự báo thời gian backfill** dựa trên throughput đo được (§5.2, §10.3).
+
+**Chính sách trích xuất lazy** (tham số trong `matching.yaml`). Điểm nghẽn B2 ở §10:
+
+- T0 mặc định **chỉ lấy cửa sổ gần đây**. Kho cũ chỉ được tìm khi recruiter yêu cầu rõ (`include_archive=true`).
+- Mỗi JD được trích xuất lazy tối đa `lazy_cap_per_jd` CV (mặc định 200), chọn theo thứ tự hạng BM25.
+- **Trả kết quả dần:** shortlist hiện ngay từ các CV đã trích xuất, rồi cập nhật khi các job lazy xong. API trả kèm trạng thái `pending_extractions`.
+- Khi nhiều JD cùng cần một CV chưa trích xuất, chỉ trích xuất một lần (khử trùng theo `extract_key`).
 
 ---
 
@@ -139,7 +149,8 @@ Tất cả tham số K và cửa sổ thời gian nằm trong `configs/matching.
 cv-screening-poc/
 ├── configs/
 │   ├── manifest.json            # Pin toàn bộ version/hash (§4I)
-│   ├── matching.yaml            # K của phễu, cửa sổ T0, cap mặc định, chính sách M–N
+│   ├── matching.yaml            # K của phễu, cửa sổ T0, lazy_cap_per_jd, cap mặc định, chính sách M–N
+│   ├── scheduler.yaml           # Độ ưu tiên hàng đợi, số slot, ngưỡng CV dài
 │   ├── scoring_weights.yaml     # Trọng số heuristic (có version)
 │   ├── generator.yaml           # Tham số sinh dữ liệu: quy mô, tỷ lệ VN/EN, mức nhiễu, seed
 │   ├── ir_schema.json           # JSON Schema của IR (nguồn gốc duy nhất)
@@ -166,7 +177,8 @@ cv-screening-poc/
 │   ├── scoring.py               # T2 heuristic + điểm thành phần + evidence
 │   ├── assign.py                # M–N: min-cost flow / LSA / CP-SAT
 │   ├── cache.py                 # Stage key, dirty flag, invalidation
-│   ├── search_api.py            # FastAPI
+│   ├── search_api.py            # FastAPI (cả API cho demo UI và SSE)
+│   ├── demo/scenario.py         # Kịch bản demo + đồng hồ tua nhanh
 │   └── bpmn_sim/
 │       ├── engine.py            # Process runner tối giản
 │       ├── external_jobs.py     # REST mô phỏng External Worker
@@ -174,6 +186,7 @@ cv-screening-poc/
 │       ├── recruiter_mock.py    # User task recruiter tự động có chính sách
 │       └── processes/*.bpmn20.xml
 ├── benchmarks/
+│   ├── bench_capacity.py        # Đo năng lực ở M0 (§10.4)
 │   ├── bench_extract.py         # Ablation trích xuất (§5.2)
 │   ├── eval_extract.py          # F1 theo trường (§5.1)
 │   ├── eval_matching.py         # NDCG/Recall/MAP (§5.3)
@@ -185,6 +198,8 @@ cv-screening-poc/
 │   ├── repro_check.py           # Tái lập (§5.9)
 │   ├── telemetry.jsonl
 │   └── results/*.json           # Kết quả tổng hợp, input cho DESIGN_DRAFT
+├── ui/                          # Demo UI: Vite + React + TS + bpmn-js (§4L)
+│   └── src/screens/             # Luồng, Theo dấu CV, JD→ứng viên, M–N, Hộp việc, Vận hành
 ├── docs/
 │   ├── build_design_draft.py
 │   └── DESIGN_DRAFT.md          # SINH TỰ ĐỘNG
@@ -226,11 +241,19 @@ Lớp S có thể chạy ở các mức 5k / 50k / 400k để vẽ đường con
 - Đủ skill nhưng sai cấp bậc.
 - Khớp từ khóa nhưng skill chỉ xuất hiện trong mục "muốn học".
 
+**Ngân sách sinh dữ liệu** (điểm nghẽn B10): lớp S chỉ dùng template. Lớp T dùng template cộng kho câu, LLM chỉ viết một phần nhỏ (ví dụ ≤20% CV), vì cùng chạy trên GPU với model trích xuất.
+
 **Nếu dùng LLM để viết lời văn CV**, model đó phải **khác họ** với model trích xuất. Ghi model này vào manifest của bộ sinh.
 
 ### 4B. Schema cơ sở dữ liệu (SQLite)
 
 Bật `PRAGMA journal_mode=WAL`. Mọi bảng tra cứu nóng đều có index phủ (covering index).
+
+**Một writer duy nhất** (điểm nghẽn B6):
+
+- Mọi thao tác ghi vào `mock_db.sqlite` đi qua **một tiến trình ghi** nhận việc từ hàng đợi, và ghi theo lô (một transaction cho mỗi N bản ghi hoặc mỗi T ms).
+- Các tiến trình đọc đặt `busy_timeout`.
+- Trạng thái BPMN simulator nằm trong file riêng `bpmn_state.sqlite`. Telemetry ghi ra JSONL qua một logger duy nhất. Nhờ vậy chúng không tranh khóa ghi với dữ liệu chính.
 
 | Bảng | Cột chính | Ghi chú |
 |---|---|---|
@@ -270,6 +293,11 @@ Mỗi model chạy ở hai mức lượng tử **Q4_K_M và Q8_0**. Chọn model
 - **Đưa schema vào cả prompt.** llama.cpp không tự chèn schema vào prompt.
 - Thứ tự trường: trường bằng chứng (đoạn trích, số dòng) đứng **trước** trường suy ra (cấp bậc, số năm).
 - Enum chỉ dùng cho tập đóng nhỏ: cấp bậc, bằng cấp, ngôn ngữ. Kỹ năng trích ra **dạng chuỗi thô**; việc chuẩn hóa thuộc §4D.
+- **Tối thiểu số token output** (điểm nghẽn B1):
+  - Schema chỉ gồm các trường dùng để chấm điểm hoặc hiển thị.
+  - Grammar không cho phép khoảng trắng thừa.
+  - Evidence ghi dạng đoạn trích ngắn có giới hạn độ dài, hoặc số dòng.
+  - Theo dõi `output_tokens` mỗi CV như một ngân sách. Mọi thay đổi schema phải báo cáo chênh lệch output token.
 - Tùy chọn: build llama.cpp với `-DLLAMA_LLGUIDANCE=ON` và so tốc độ ([KIỂM TRA] build được trên Windows/Vulkan không).
 
 **Bố cục prompt để tối đa prefix cache:** `system → schema → few-shot → [CV]`. Phần trước `[CV]` phải **giống hệt từng byte** giữa các request; agent viết test kiểm tra điều này.
@@ -292,6 +320,12 @@ Mỗi model chạy ở hai mức lượng tử **Q4_K_M và Q8_0**. Chọn model
 | `audit` | `-np 1`, cố định `n_batch`/`n_ubatch`, `cache_prompt=false`, temperature 0, seed cố định | Tái lập, golden-set regression |
 | `throughput` | `-np` = 2/4/8, `cache_prompt=true`, đặt `-c` ≥ số slot × (prefix + CV dài nhất + output) | Backfill, benchmark tốc độ |
 
+**VRAM và số slot** (điểm nghẽn B3):
+
+- Thử KV cache `q8_0` (`--cache-type-k/--cache-type-v`) và đo ảnh hưởng lên F1.
+- Số slot mặc định lấy từ đo M0 (§10.4).
+- CV dài hơn ngưỡng trong `scheduler.yaml` (ví dụ > 2.500 token) đi vào **hàng đợi riêng** chạy trên một instance ít slot hơn, để không phải tăng `n_ctx` cho mọi slot.
+
 ### 4D. Chuẩn hóa kỹ năng
 
 Đây là một bước riêng và **tất định**, chạy sau trích xuất:
@@ -301,6 +335,8 @@ Mỗi model chạy ở hai mức lượng tử **Q4_K_M và Q8_0**. Chọn model
 3. Tra chính xác trong `skills_alias.csv`.
 4. Nếu không tra được: so láng giềng gần nhất bằng embedding đa ngôn ngữ (bge-m3 hoặc multilingual-e5, chọn theo VN-MTEB) trên `skills_master`, có ngưỡng.
 5. Nếu dưới ngưỡng: đưa vào bucket `unmapped` (lưu và đếm, **không bỏ**).
+
+Embedding ở bước 4 chạy **trên CPU** và có cache theo chuỗi đã chuẩn hóa. Số chuỗi kỹ năng khác nhau chỉ cỡ vài nghìn, nên chi phí không đáng kể, và không tranh GPU với SLM (điểm nghẽn B4).
 
 Lưu cả `raw` và `canonical_id`. Taxonomy là **danh sách skill IT nội bộ**; liên kết sang ESCO/O\*NET là tùy chọn. Không dùng Lightcast vì giấy phép.
 
@@ -317,6 +353,12 @@ Lưu cả `raw` và `canonical_id`. Taxonomy là **danh sách skill IT nội b�
 - Địa điểm hoặc remote.
 
 Mọi điểm phải lưu thêm **điểm thành phần** và **evidence** (đoạn trích hoặc dòng trong CV) vào `components_json`.
+
+**Cài đặt T1 và T2 cho quy mô 400k** (điểm nghẽn B7, B8):
+
+- **T1:** FTS5 chỉ index các trường kỹ năng/kinh nghiệm đã tách sơ bộ (hoặc text đã cắt phần thừa), không index cả CV. Áp T0 trước khi chạy MATCH. Đo ms/truy vấn ở M0.
+- **T2:** không lặp Python trên JSON. Nạp IR đã chuẩn hóa thành **ma trận thưa** CV × skill (scipy.sparse) và các vector đặc trưng số (số năm, cấp bậc, địa điểm). JD được biểu diễn thành vector trọng số. Điểm = phép nhân ma trận cộng các thành phần đã vector hóa; cổng must-have là phép mask.
+- Với cách này, chấm toàn bộ CV đã trích xuất cho cả 50 JD có thể làm mỗi khi đổi trọng số. Phễu T1 chủ yếu dùng để quyết định CV **chưa** trích xuất nào cần trích xuất lazy.
 
 **Baseline để so sánh:**
 
@@ -365,14 +407,21 @@ Quy tắc invalidation:
 | `POST /assignments` | Chạy M–N bất đồng bộ, trả `batch_id` |
 | `GET /assignments/{batch_id}` | Lấy kết quả phân bổ |
 | `GET /health`, `GET /manifest` | |
+| `GET /cvs/{id}/trace` | Dữ liệu cho màn "Theo dấu một CV": text, IR, evidence, chuẩn hóa, ground truth nếu bật (§4L) |
+| `GET /cvs/{id}/identity`, `GET /jds/{id}/candidates/identity` | Danh tính, chỉ cho màn duyệt; mỗi lần gọi ghi `audit_log` |
+| `GET /processes`, `GET /processes/{key}/xml`, `GET /processes/{key}/stats` | Sơ đồ BPMN và bộ đếm theo node |
+| `GET /tasks`, `POST /tasks/{id}/complete` | Hộp việc recruiter (user task) |
+| `GET /ops/metrics` | Hàng đợi, throughput, ETA backfill, GPU, độ cũ cache |
+| `GET /events` | SSE: sự kiện job, process, cache cho UI |
+| `POST /demo/scenario`, `POST /demo/clock` | Chạy kịch bản và điều khiển đồng hồ tua nhanh; chỉ bật ở chế độ demo |
 
-Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gian** riêng biệt. API **không trả trường danh tính**, trừ endpoint dành cho màn hình duyệt (mô phỏng quyền recruiter).
+Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gian** riêng biệt. Để giữ p99 (điểm nghẽn B9): payload mặc định gọn (evidence chỉ trả khi có `?detail=1`), serialize bằng orjson, chạy nhiều worker uvicorn, mỗi worker một kết nối SQLite chỉ đọc. API **không trả trường danh tính**, trừ endpoint dành cho màn hình duyệt (mô phỏng quyền recruiter).
 
 ### 4H. BPMN simulator (thay cho Flowable)
 
 **Ba process mẫu** (`processes/*.bpmn20.xml`, chuẩn BPMN 2.0, có namespace Flowable để sau này import được):
 
-1. `cv_ingestion`: message start "CV nhận được" → external worker task `cv-extract` → external worker task `cv-match-n1` → end. Có boundary error → user task "xử lý thủ công".
+1. `cv_ingestion`: message start "CV nhận được" → external worker task `cv-extract-new` → external worker task `cv-match-n1` → end. Có boundary error → user task "xử lý thủ công".
 2. `jd_screening`: start "JD mở/sửa" → `jd-funnel` → **user task "Recruiter duyệt shortlist"** → end.
 3. `batch_assignment`: timer start → `mn-assign` → **user task "Recruiter duyệt phân bổ"** → end.
 
@@ -390,6 +439,20 @@ Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gi
 - Biến process chỉ chứa **tham chiếu** (`doc_id`, `batch_id`), không chứa nội dung CV.
 - Mỗi job có `idempotency_key = extract_key` (hoặc `match_key`).
 - Mọi lệnh gọi HTTP đều có **timeout tường minh**. Flowable HTTP Task mặc định không có timeout.
+
+**Hàng đợi ưu tiên cho GPU** (điểm nghẽn B4). llama-server không có độ ưu tiên, nên worker trích xuất tự lấy job theo thứ tự topic (cấu hình trong `scheduler.yaml`):
+
+1. `cv-extract-new` (CV mới)
+2. `cv-extract-lazy` (lazy theo JD)
+3. `cv-extract-backfill`
+
+Backfill chỉ chiếm slot khi hai hàng đợi trên rỗng. Số job đang chạy không vượt số slot.
+
+**Chạy dài trên máy cá nhân** (điểm nghẽn B11):
+
+- Backfill phải dừng và chạy tiếp được bất kỳ lúc nào (resume theo `extract_key`, không mất việc đã xong).
+- Chặn Windows sleep trong lúc chạy.
+- Ghi nhiệt độ và xung GPU vào telemetry để phát hiện throttling.
 
 **Recruiter mock:** duyệt theo chính sách cấu hình được (ví dụ duyệt top-N, ghi đè ngẫu nhiên p% kèm lý do). Mọi quyết định ghi vào `review_decisions`. **Không có auto-reject**: ứng viên không được chọn vẫn ở trạng thái "chưa xử lý".
 
@@ -469,6 +532,49 @@ Mỗi request LLM ghi một dòng. Tên trường theo OpenTelemetry GenAI seman
 - Có chỗ cho thông báo về việc dùng AI.
 - Chấm điểm luôn dựa trên **IR đã loại trường cấm**. Không gửi text CV thô vào bất kỳ lệnh gọi LLM nào có tính chất đánh giá (rerank, giải thích).
 
+### 4L. Demo UI (bpmn-js + web app tương tác)
+
+**Mục đích:** cho khách và recruiter **nhìn thấy luồng chạy thật**. Sơ đồ trên UI chính là các file `.bpmn20.xml` sẽ import vào Flowable sau này. Không dùng một công cụ điều phối khác (n8n…) cho lõi, để demo không lệch với luồng tích hợp.
+
+**Công nghệ:**
+
+- SPA bằng **Vite + React + TypeScript** trong `ui/`. FastAPI phục vụ bản build tĩnh.
+- **bpmn-js** (chỉ dùng viewer) để vẽ sơ đồ, thêm overlay và marker theo trạng thái. Giữ logo bpmn.io theo giấy phép.
+- Sự kiện thời gian thực qua **SSE** (`GET /events`). Không polling dày.
+- Biểu đồ: một thư viện chart nhẹ (ví dụ ECharts hoặc Recharts) cho phễu, Sankey và chuỗi thời gian.
+- **UI chỉ gọi API** (§4G), không đọc DB trực tiếp. Nhờ vậy UI cũng là một lớp kiểm thử API.
+
+**Sáu màn hình:**
+
+| # | Màn hình | Nội dung | Thể hiện điều gì |
+|---|---|---|---|
+| 1 | **Luồng** | 3 process vẽ bằng bpmn-js. Mỗi node có overlay đếm job đang chạy/chờ/lỗi/dead-letter, node đang hoạt động được tô màu. Bấm node để xem danh sách instance, biến tham chiếu, số lần retry | Luồng BPMN thật, External Worker, retry, dead-letter |
+| 2 | **Theo dấu một CV** | Bốn cột: PDF/DOCX gốc → text sau parse → IR trích xuất (evidence tô sáng ngược lại trong text) → chuẩn hóa (`raw` → `canonical_id`). Bên dưới: điểm N–1 với từng JD kèm điểm thành phần. Bật **so với ground truth** để tô các trường sai | Trích xuất, chuẩn hóa, độ chính xác, khả năng giải thích |
+| 3 | **JD → ứng viên** | Biểu đồ phễu T0→T1→T2→T3 (số lượng và ms mỗi tầng), shortlist cập nhật dần khi job lazy xong (`pending_extractions`). **Công tắc danh tính**: mặc định chỉ thấy scoring view, mở để xem identity vault (mô phỏng quyền recruiter) | Phễu, lazy extraction, tách danh tính |
+| 4 | **Phân bổ M–N** | Thanh trượt `cap_j`, `max_jobs_per_cv`, ngưỡng điểm, chọn solver. Kết quả dạng Sankey CV→JD, tổng điểm, thời gian giải, so sánh giữa các solver | Giải chính xác, thời gian giải |
+| 5 | **Hộp việc recruiter** | Danh sách user task "duyệt shortlist" và "duyệt phân bổ". Duyệt, hoặc ghi đè kèm lý do (bắt buộc), là hoàn thành user task trong simulator. Ở chế độ demo, màn hình này thay cho recruiter mock | Human-in-the-loop, không auto-reject, audit |
+| 6 | **Vận hành** | Độ sâu 3 hàng đợi ưu tiên, CV/phút, tok/s, ETA backfill (§10.3), nhiệt độ/xung GPU, p95 API, độ cũ cache, kết quả bias test mới nhất, `manifest_hash` đang chạy | Điểm nghẽn và năng lực |
+
+**Chế độ demo và kịch bản** (`src/demo/scenario.py`, điều khiển từ UI):
+
+- **Đồng hồ tua nhanh** (ví dụ 1 ngày = 5 phút) cho timer và luồng CV đến. Kịch bản **tái lập được bằng seed**.
+- Có thể chạy bằng **IR dựng sẵn** (lấy từ ground truth, hoặc từ một lần trích xuất đã cache) để demo trôi chảy khi không có GPU. UI phải hiện rõ nhãn "replay" khi đó.
+- Kịch bản mặc định **"Một ngày làm việc"**:
+  1. 200 CV mới đổ vào trong ngày. Quan sát hàng đợi `cv-extract-new` và N–1 cập nhật cache.
+  2. Mở một JD mới. Phễu chạy, shortlist hiện dần trong khi lazy extraction chạy.
+  3. Recruiter duyệt shortlist và ghi đè một ứng viên kèm lý do.
+  4. Timer kích hoạt phân bổ M–N; recruiter duyệt kết quả.
+  5. Đổi trọng số chấm điểm. Màn hình Vận hành cho thấy chỉ T2 chạy lại, không trích xuất lại.
+  6. Một job trích xuất lỗi giả lập: retry, rồi vào dead-letter, rồi được xử lý thủ công.
+
+**Quyền riêng tư trên UI:**
+
+- Dữ liệu tổng hợp nhưng vẫn cư xử như dữ liệu thật: danh tính chỉ hiện ở màn 3 (khi bật công tắc) và màn 5.
+- Mọi lần mở danh tính đều ghi vào `audit_log`.
+- Tuổi và năm sinh chỉ hiển thị, có ghi chú "không dùng để chấm".
+
+**Ngoài phạm vi:** đăng nhập/phân quyền thật, chạy tốt trên mobile, đa ngôn ngữ cho giao diện (UI bằng tiếng Việt).
+
 ---
 
 ## 5. Benchmark và metric
@@ -513,7 +619,7 @@ Metric:
   - TPOT = (e2e − TTFT) / (output_tokens − 1).
   - Chênh TPOT do grammar.
   - **KV hit rate = Σ`cache_n` / Σ(`cache_n` + `prompt_n`)**, lấy từ `timings` của llama-server. Đây chỉ là kiểm tra sanity, vì nó bị chặn trên bởi P/(P+C), với P là độ dài prefix và C là độ dài CV.
-- **Dự báo:**
+- **Dự báo** (theo công thức §10.3):
   - Thời gian backfill 400k CV, và phần trong cửa sổ T0.
   - Thời gian xử lý 200 CV/ngày.
 
@@ -532,6 +638,7 @@ Metric:
 - p50/p95/p99 cho 1–N (K = 10/50/100, có và không có filter) và N–1.
 - Quy mô lớp S: 5k / 50k / 400k.
 - Báo cáo **thời gian DB** và **tổng thời gian end-to-end** riêng.
+- k6 phải chạy tách biệt với server (máy khác, hoặc giới hạn CPU affinity cho từng bên), để công cụ đo không làm méo p99. Ghi cấu hình này vào kết quả.
 - Thêm baseline "không cache": chấm trực tiếp T2 trên top T1.
 
 ### 5.5 M–N
@@ -586,7 +693,7 @@ Tạo **cặp CV phản thực**: hai CV giống hệt nhau, chỉ khác một t
 3. **Độ chính xác:** §5.1, §5.3, kết quả bake-off model.
 4. **Hiệu năng:** §5.2 (kèm dự báo backfill), §5.4, §5.5, §5.6, §5.7.
 5. **Công bằng và tuân thủ:** §5.8; tự phân loại rủi ro theo Luật AI 134/2025 kèm lý do; thông báo dùng AI; TTL lưu trữ.
-6. **Phần cứng và phiên bản:** trích từ manifest.
+6. **Phần cứng, phiên bản và năng lực:** trích từ manifest; bảng ngân sách §10.3 tính lại từ `results/capacity.json`.
 7. **Integration checklist** (§7) và **rủi ro / giả định chưa kiểm chứng** (§9).
 
 Mọi số liệu trong file sinh ra đều phải lấy từ kết quả đo. Không điền tay.
@@ -632,13 +739,16 @@ Mọi số liệu trong file sinh ra đều phải lấy từ kết quả đo. K
 
 | Mốc | Nội dung | Điều kiện xong |
 |---|---|---|
-| M0 | Khung repo, `manifest.json` và script tính hash, schema SQLite, `llama-bench` Vulkan/HIP | `pytest` xanh; manifest sinh tự động |
+| M0 | Khung repo, `manifest.json` và script tính hash, schema SQLite, **đo năng lực (§10.4)** | `pytest` xanh; manifest sinh tự động; có `results/capacity.json` và chốt mặc định model, lượng tử, số slot, `lazy_cap_per_jd` |
 | M1 | Bộ sinh dữ liệu lớp S (5k → 400k) và lớp T (3–5k PDF/DOCX), ground truth, nhãn liên quan | Tạo lại từ seed cho ra đúng cùng hash dữ liệu |
 | M2 | Parse, trích xuất, validate, chuẩn hóa; golden set; bake-off model | Có kết quả §5.1, §5.2, §5.9 |
 | M3 | Phễu T0–T2, heuristic, `match_topk`, N–1, M–N | Có kết quả §5.3, §5.5, §5.6 |
 | M4 | Search API, k6 open-loop | Có kết quả §5.4, §5.7 |
 | M5 | BPMN simulator, 3 process, recruiter mock | Chạy end-to-end cả 3 process; job lỗi vào dead-letter đúng |
 | M6 | Bias test, `build_design_draft.py` | Có §5.8; `DESIGN_DRAFT.md` sinh ra đầy đủ |
+| M7 | Demo UI (§4L): 6 màn hình, SSE, kịch bản "Một ngày làm việc", chế độ replay | Chạy trọn kịch bản mặc định từ UI không lỗi, cả với GPU lẫn replay; mọi lần mở danh tính có trong `audit_log` |
+
+M7 có thể bắt đầu song song sau M5. M7 không được chặn hay làm chậm các mốc benchmark M0–M6.
 
 ---
 
@@ -652,3 +762,77 @@ Mọi số liệu trong file sinh ra đều phải lấy từ kết quả đo. K
 - Số hiệu điều khoản của Luật 91/2025, Nghị định 356/2025 và Luật AI 134/2025 lấy từ bình luận của các công ty luật. Cần **đối chiếu văn bản chính thức** trước khi đưa vào tài liệu cho khách.
 - Đường dẫn REST External Worker của Flowable mới xác nhận qua nguồn thứ cấp.
 - Dữ liệu tổng hợp có thể "sạch" hơn CV thật. Cần một tập CV thật đã ẩn danh ở giai đoạn sau để đo lệch phân phối; việc này nằm ngoài PoC.
+- Mọi con số ở §10 là **ước tính theo nguyên lý**. Chúng sẽ được thay bằng số đo M0 ngay khi có.
+
+---
+
+## 10. Mô hình năng lực và điểm nghẽn
+
+Mục này nói trước hệ thống sẽ nghẽn ở đâu, để thiết kế quanh điểm nghẽn thay vì chỉ phát hiện ra lúc benchmark. Bước đo năng lực ở M0 (§10.4) thay các ước tính dưới đây bằng số thật. `DESIGN_DRAFT.md` tự tính lại bảng ngân sách §10.3 từ các số đo đó.
+
+### 10.1 Điểm nghẽn số 1: decode của SLM, không phải prefill
+
+Khi decode, mỗi token sinh ra đều phải đọc lại toàn bộ trọng số model, nên tốc độ bị **băng thông bộ nhớ** chặn. RX 9060 XT có khoảng 320 GB/s [KIỂM TRA]:
+
+| Model (ước tính) | Kích thước trọng số | Trần lý thuyết 1 luồng | Thực tế dự kiến |
+|---|---|---|---|
+| ~4B Q4_K_M | ~2,5 GB | ~128 tok/s | ~60–90 tok/s |
+| ~4B Q8_0 | ~4,3 GB | ~75 tok/s | ~40–55 tok/s |
+
+Với mỗi CV (prefix ~1.000 token, CV trung vị ~500 token, output ~400 token):
+
+- Decode tốn ~5–6 giây, prefill ~1 giây. **~85% thời gian là decode.**
+- Prefix cache chỉ tiết kiệm phần prefill, ước tính ~5–10% tổng thời gian.
+
+**Hệ quả thiết kế.** Đòn bẩy chính là **giảm số token output mỗi CV** và **tăng batch**:
+
+1. Chỉ trích xuất các trường dùng cho chấm điểm hoặc hiển thị. Không chép lại mô tả công việc dài.
+2. Grammar không cho phép khoảng trắng thừa (JSON một dòng).
+3. Thử output dạng con trỏ (số dòng thay cho đoạn trích) ở P2.
+4. Chạy nhiều slot song song. Batch dùng chung một lần đọc trọng số, nên tổng throughput có thể tăng ~2–4 lần [ước tính].
+5. Tùy chọn: speculative decoding với draft model nhỏ cùng họ. [KIỂM TRA] có chạy cùng grammar không, có ảnh hưởng tái lập không.
+
+Metric **output token/CV** được nâng lên thành metric chính của §5.2.
+
+### 10.2 Danh sách điểm nghẽn và cách xử lý trong thiết kế
+
+| # | Điểm nghẽn | Nguyên nhân | Xử lý (đã đưa vào module) |
+|---|---|---|---|
+| B1 | Decode SLM | Bị băng thông chặn (§10.1) | Tối thiểu output, nhiều slot (§4C) |
+| B2 | **Trích xuất lazy khi mở JD** | T1 trả ~2.000 CV, phần lớn có thể là CV cũ chưa trích xuất. ~1.700 CV ≈ ~1 giờ/JD; 50 JD mở cùng lúc thì không kịp | Chính sách lazy (§2.3): T0 mặc định chỉ cửa sổ gần đây, giới hạn `lazy_cap_per_jd`, trả kết quả dần |
+| B3 | VRAM giới hạn số slot | KV cache ~144 KB/token (f16, kiến trúc kiểu Qwen3-4B [ước tính]). 8 slot × 6k token ≈ 7 GB, cộng trọng số | KV cache q8_0; số slot chọn theo đo M0; CV dài vượt ngưỡng vào hàng đợi riêng ít slot (§4C) |
+| B4 | Một GPU cho nhiều loại việc | Backfill, CV mới, lazy theo JD và embedding tranh nhau. llama-server không có độ ưu tiên | Hàng đợi ưu tiên ở tầng worker; embedding chạy trên CPU (§4D, §4H) |
+| B5 | Grammar tốn CPU | Grammar sampler chạy trên CPU cho từng token, từng slot | Đo A0 so với A1 theo concurrency; nếu nặng thì llguidance hoặc đơn giản hóa schema (§4C) |
+| B6 | SQLite chỉ có một writer | N–1, đối soát, `extraction_runs`, BPMN state, audit cùng ghi → `SQLITE_BUSY` | Một tiến trình ghi duy nhất, ghi theo lô; tách file DB (§4B) |
+| B7 | T1 BM25 trên 400k text dài | Kỹ năng phổ biến khớp phần lớn kho; FTS5 phải chấm hết rồi mới sắp xếp | Chỉ index trường kỹ năng/kinh nghiệm; lọc T0 trước; đo ms/truy vấn (§4E) |
+| B8 | T2 bằng vòng lặp Python | Parse JSON IR cho ~100k cặp mất vài giây | T2 dạng ma trận thưa (§4E). Khi đó chấm cả 400k×50 với CV đã trích xuất có thể dưới 1 giây [ước tính], nên T1 chủ yếu phục vụ CV chưa trích xuất |
+| B9 | p99 của API | Serialize JSON (evidence) và GIL chi phối | Payload gọn, orjson, nhiều worker; công cụ đo tải chạy tách biệt (§4G, §5.4) |
+| B10 | Sinh dữ liệu bằng LLM | Viết lời văn 5k CV (~4 triệu token) ≈ ~16 giờ trên chính GPU đó | Lớp S chỉ dùng template; lớp T dùng template + kho câu, LLM chỉ cho một phần nhỏ (§4A) |
+| B11 | Chạy dài trên máy cá nhân | Windows sleep, update, máy nóng | Checkpoint/resume theo idempotency key; chặn sleep khi chạy backfill; theo dõi nhiệt độ/xung GPU (§4H) |
+
+**Không phải điểm nghẽn:** M–N bằng min-cost flow (~100k cạnh); parse PDF/DOCX (CPU, song song được). Chỉ CP-SAT có ràng buộc phụ mới cần time limit.
+
+### 10.3 Bảng ngân sách (DESIGN_DRAFT tự tính từ số đo M0)
+
+Ký hiệu: `R` là số CV/phút đo được ở số slot tối ưu; `N_win` là số CV trong cửa sổ T0; `u` là số CV chưa trích xuất trong top T1 của một JD.
+
+| Đại lượng | Công thức | Ví dụ với R ≈ 25 CV/phút [ước tính] |
+|---|---|---|
+| CV mới hằng ngày | 200 / R | ~8 phút |
+| Backfill cửa sổ T0 | N_win / R (N_win ≈ 24 × 2.000 ≈ 48k) | ~1,3 ngày chạy liên tục |
+| Backfill toàn kho | 400.000 / R | ~11 ngày chạy liên tục |
+| Độ trễ để có shortlist đầy đủ khi mở 1 JD | min(u, lazy_cap) / R | lazy_cap = 200 → ~8 phút |
+| Mở 50 JD cùng lúc | 50 × min(u, lazy_cap) / R | ~6,7 giờ → cần trả kết quả dần |
+| Số slot tối đa | (VRAM − trọng số − dự phòng) / (KV/token × n_ctx_slot) | Đo ở M0 |
+
+### 10.4 Bước đo năng lực ở M0
+
+Bước này chạy **trước khi viết pipeline**, dùng `benchmarks/bench_capacity.py`. Nó đo:
+
+1. Decode tok/s và prefill tok/s ở `-np` ∈ {1, 2, 4, 8}, với Vulkan và HIP, Q4_K_M và Q8_0.
+2. Số output token mỗi CV với schema nháp, cho CV ngắn/trung vị/dài, tiếng Việt và tiếng Anh.
+3. VRAM theo số slot và `n_ctx`, với KV cache f16 và q8_0.
+4. Chênh TPOT khi bật grammar, theo số slot (đo B5).
+5. Thời gian một truy vấn FTS5 trên 400k text của lớp S (đo B7).
+
+Đầu ra là `results/capacity.json`. Từ đó chốt mặc định cho model, lượng tử, số slot, `lazy_cap_per_jd` và cửa sổ T0, trước khi sang M1.
