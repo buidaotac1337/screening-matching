@@ -35,13 +35,13 @@ repos:
 
       - id: conventions
         name: quy ước (độ dài file, cấm barrel)
-        entry: uv run --locked python tools/check_conventions.py
+        entry: uv run --locked python -m tools.check_conventions
         language: system
         pass_filenames: false
         always_run: true
 
       - id: commit-msg
         name: commit message (cấm trailer Co-Authored-By)
-        entry: uv run --locked python tools/check_commit_msg.py
+        entry: uv run --locked python -m tools.check_commit_msg
         language: system
         stages: [commit-msg]

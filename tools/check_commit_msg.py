@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from typing import Final
 
+from tools.console import use_utf8_output
+
 FORBIDDEN_TRAILER: Final = re.compile(r"^[ \t]*co-authored-by[ \t]*:", re.IGNORECASE)
 
 
@@ -40,6 +42,7 @@ def main(argv: list[str]) -> int:
     Returns:
         ``0`` nếu hợp lệ, ``1`` nếu có trailer bị cấm hoặc thiếu tham số.
     """
+    use_utf8_output()
     if len(argv) < 2:  # noqa: PLR2004 - cần đúng tên script và một đường dẫn
         sys.stderr.write("thiếu đường dẫn file commit message\n")
         return 1

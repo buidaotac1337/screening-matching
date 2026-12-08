@@ -8,7 +8,7 @@ Các luật:
 * ``BARREL001``: ``__init__.py`` chỉ được chứa docstring, không import, không re-export.
 * ``BARREL002``: file TS/JS không được re-export (``export ... from``).
 
-Chạy: ``uv run python tools/check_conventions.py`` (hoặc ``uv run poe conventions``).
+Chạy: ``uv run python -m tools.check_conventions`` (hoặc ``uv run poe conventions``).
 """
 
 from __future__ import annotations
@@ -21,6 +21,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
+
+from tools.console import use_utf8_output
 
 REPO_ROOT: Final = Path(__file__).resolve().parent.parent
 PYPROJECT: Final = REPO_ROOT / "pyproject.toml"
@@ -236,6 +238,7 @@ def main() -> int:
     Returns:
         ``0`` nếu không có vi phạm, ``1`` nếu có.
     """
+    use_utf8_output()
     violations = run_checks(REPO_ROOT, load_config(PYPROJECT))
     for violation in violations:
         sys.stdout.write(violation.render(REPO_ROOT) + "\n")

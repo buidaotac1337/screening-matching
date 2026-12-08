@@ -39,7 +39,7 @@ fmt-check = { cmd = "ruff format --check .", help = "Kiểm tra định dạng, 
 lint = { cmd = "ruff check .", help = "Lint Python (gồm docstring, type hint, import)" }
 lint-fix = { cmd = "ruff check --fix .", help = "Lint và tự sửa lỗi an toàn" }
 types = { cmd = "mypy", help = "Kiểm tra kiểu tĩnh (strict)" }
-conventions = { cmd = "python tools/check_conventions.py", help = "Độ dài file, cấm barrel" }
+conventions = { cmd = "python -m tools.check_conventions", help = "Độ dài file, cấm barrel" }
 lock-check = { cmd = "uv lock --check", help = "uv.lock khớp với pyproject.toml" }
 test = { cmd = "pytest", help = "Chạy test" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
