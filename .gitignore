@@ -40,3 +40,4 @@ configs/local.toml
 Thumbs.db
 .idea/
 .vscode/
+data/scale/

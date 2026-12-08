@@ -704,6 +704,40 @@ Kết luận:
 - **Recall của T1** tại K = 500/1.000/2.000. Phễu không được làm rơi ứng viên có nhãn ≥2.
 - So với baseline: BM25 thuần, heuristic đầy đủ, ablation từng thành phần heuristic.
 
+**Kết quả lớp S (M3, IR oracle, 50 JD, trọng số `w1`, cửa sổ T0 = 6.006 CV):**
+
+| Xếp hạng | NDCG@10 | NDCG@20 | Recall@50 | Recall@100 | MAP |
+|---|---|---|---|---|---|
+| BM25 thuần (= T1) | 0,325 | 0,353 | 0,171 | 0,314 | 0,285 |
+| Heuristic đầy đủ | **0,888** | **0,908** | 0,465 | 0,693 | **0,815** |
+| Bỏ `seniority` | 0,605 | | | | 0,628 |
+| Bỏ `nice_to_have` | 0,689 | | | | 0,789 |
+| Bỏ `location` | 0,773 | | | | 0,824 |
+| Bỏ cổng must-have | 0,874 | | | | 0,750 |
+| Bỏ `years` | 0,869 | | | | 0,721 |
+
+- Recall@50/100 thấp là do mỗi JD có nhiều CV nhãn ≥ 2 hơn K, không phải do xếp sai.
+- Thành phần đóng góp nhiều nhất là seniority và nice-to-have. Cổng must-have và years chủ yếu
+  nâng MAP (đẩy CV thiếu yêu cầu xuống), ít tác động lên top 10.
+- **Recall T1** (BM25, trong cửa sổ): 0,800 / 0,913 / 0,978 tại K = 500 / 1.000 / 2.000, 19,7 ms/JD.
+  Ở K = 2.000 vẫn rơi 200 cặp nhãn ≥ 2 trên 50 JD (2,2%), nên **chưa đạt** yêu cầu "không rơi".
+  Với `t2_scope = "window"` (mặc định), T2 chấm mọi CV đã trích xuất trong cửa sổ, không phụ thuộc
+  T1. T1 chỉ còn quyết định CV **chưa** trích xuất nào được trích xuất lazy, nên phần rơi chỉ ảnh
+  hưởng tới CV cũ chưa có IR.
+- Cả kho 50k (bỏ T0): recall T1 tại 2.000 chỉ còn 0,596. Lý do: kỹ năng phổ biến khớp quá nhiều CV.
+  Điều này khẳng định T0 là bắt buộc (B7).
+
+**Kết quả lớp T (M7, 2.998 CV trích xuất bằng Qwen3-4B-2507 `throughput` `-np 4`, cùng 50 JD):**
+
+| IR | NDCG@10 | NDCG@20 | Recall@50 | Recall@100 | MAP |
+|---|---|---|---|---|---|
+| Oracle | 0,901 | 0,915 | 0,702 | 0,862 | 0,819 |
+| Trích xuất | 0,805 | 0,835 | 0,657 | 0,835 | 0,745 |
+| **Mất do trích xuất** | −0,096 | −0,080 | −0,044 | −0,027 | −0,073 |
+
+Phần mất chủ yếu nằm ở đầu bảng xếp hạng (NDCG@10). Recall@100 gần như giữ nguyên, nên shortlist
+rộng vẫn chứa gần đủ ứng viên phù hợp. Nguồn: `benchmarks/results/matching/quality_{s,t}.json`.
+
 ### 5.4 Độ trễ online
 
 - Dùng **open-loop**: bộ sinh tải Python (`benchmarks/load_search.py`, asyncio + httpx) phát request theo lịch cố định (constant arrival rate, khoảng cách Poisson có seed), đo latency từ **thời điểm theo lịch** chứ không từ lúc gửi thật, để chống coordinated omission. Không cài thêm k6/wrk2.
@@ -713,7 +747,38 @@ Kết luận:
 - Quy mô lớp S: 5k / 50k / 400k.
 - Báo cáo **thời gian DB** và **tổng thời gian end-to-end** riêng.
 - Bộ sinh tải phải chạy tách biệt với server (máy khác, hoặc giới hạn CPU affinity cho từng bên), để công cụ đo không làm méo p99. Ghi cấu hình này vào kết quả.
-- Thêm baseline "không cache": chấm trực tiếp T2 trên top T1.
+- Thêm baseline "không cache": chấm trực tiếp T2 trên top T1 (`poe bench-nocache`).
+- Trên Windows, `asyncio.sleep` thức theo nhịp đồng hồ ~15,6 ms. Bộ sinh tải vì thế ngủ thô tới gần
+  hạn rồi chờ bận tới đúng giờ. Lịch được chia cho nhiều tiến trình (`--procs`, mặc định 8) có
+  chung mốc bắt đầu, vì một tiến trình asyncio + httpx bão hòa trước server. Trước khi sửa, độ trễ
+  gửi p99 là 22 ms ở 100 RPS. Sau khi sửa còn ~1 ms ở 1.600 RPS.
+- Quét dừng ở mức đầu tiên có p99 > `--stop-p99-ms` (mặc định 1 s). Khi đã quá điểm gãy, hàng đợi
+  chỉ dài thêm, và mỗi mức cao hơn mất nhiều phút để xả mà không cho thêm thông tin.
+
+**Kết quả từng phần (M7, kho 5k; chưa đo 50k và 400k):**
+
+- Server: 12 worker uvicorn ghim lõi 0–11.
+- Bộ sinh tải: 8 tiến trình ghim lõi 12–23.
+- Hỗn hợp request theo `MIX` trong `load_search.py`: 80% 1–N, 20% N–1.
+- Mỗi lần chạy: 60 s đo sau 10 s warm-up.
+
+| RPS | Request/lần | e2e p50 | e2e p95 | e2e p99 | Server p50 | Server p95 | DB p95 |
+|---|---|---|---|---|---|---|---|
+| 200 (×4 lần) | ~12.000 | 3,5–3,6 ms | 7,0 ms | 7,5–8,0 ms | 0,64–0,67 ms | 3,9–4,0 ms | 3,3 ms |
+| 800 (×3) | ~47.800 | 3,6–3,7 ms | 7,4–7,7 ms | 8,8–9,4 ms | 0,62–0,68 ms | 4,2–4,6 ms | — |
+| 1.600 (×3) | ~95.500 | 4,7 ms – 136 s | 95–451 s | 116–493 s | 0,70–0,86 ms | 4,4–5,5 ms | — |
+
+- **Điểm gãy nằm giữa 800 và 1.600 RPS** ở cấu hình này. Ở 1.600 RPS, thời gian xử lý trong server
+  gần như không đổi, nhưng hàng đợi trước worker dài ra không giới hạn.
+- Khoảng ~3 ms giữa e2e và thời gian server là chi phí client httpx và HTTP stack trên Windows.
+- **Không cache** (một lõi, chấm trên top T1 có IR, trung bình 460 CV/JD): p50 14,7 ms, p95 17,3 ms,
+  p99 18,1 ms. Trong đó T1 chiếm 3,4 ms và T2 chiếm 11,1 ms. Đọc từ `match_topk` nhanh hơn ~20 lần
+  so với thời gian server (0,66 ms).
+- Hàng 200 RPS có một lần lấy từ `benchmarks/results/load/s5k.json`. Các hàng còn lại lấy từ log của
+  lượt chạy trước khi có cơ chế ghi sau mỗi lần (log đó đã bị ghi đè). Nguồn baseline:
+  `benchmarks/results/nocache/s5k.json`.
+- **Còn thiếu:** quy mô 50k và 400k, phân vị theo từng loại request, và mức chia mịn quanh điểm gãy
+  (1.000–1.400 RPS).
 
 ### 5.5 M–N
 
@@ -721,10 +786,51 @@ Kết luận:
 - So **tổng điểm** giữa min-cost flow, LSA và CP-SAT để kiểm chứng tính tối ưu. Nếu có chạy metaheuristic thì báo gap%.
 - **Không đo p99 dưới tải**, vì đây là job batch.
 
+**Kết quả (M3, 27 ô lưới, `max_jobs_per_cv = 1`, ngưỡng điểm 0,3, CP-SAT giới hạn 30 s):**
+
+- Cả 27 ô: ba solver đều tối ưu và cho **cùng tổng điểm** (lệch ≤ 2·10⁻⁶, do làm tròn điểm ×10.000
+  của min-cost flow). CP-SAT luôn đạt gap 0 trong giới hạn thời gian.
+
+| Ô lưới (JD × ứng viên/JD × `cap_j`) | Min-cost flow | LSA | CP-SAT |
+|---|---|---|---|
+| 10 × 500 × 1 | 9 ms | 3 ms | 110 ms |
+| 30 × 1.000 × 5 | 37 ms | 33 ms | 1,4 s |
+| 50 × 2.000 × 1 | 108 ms | 62 ms | 2,4 s |
+| 50 × 2.000 × 20 (lớn nhất, 100k cạnh) | 125 ms | 323 ms | 13,0 s |
+
+- Min-cost flow tăng gần tuyến tính theo số cạnh và hầu như không phụ thuộc `cap_j`.
+- LSA nhanh nhất khi `cap_j` nhỏ, nhưng phải nhân bản cột theo `cap_j` nên chậm dần khi `cap_j` lớn.
+- CP-SAT chậm hơn 20–100 lần. Chỉ đáng dùng khi thêm ràng buộc phi tuyến (§2.2).
+- Kết luận: giữ **min-cost flow** làm mặc định. Một đợt M–N cỡ PoC giải xong trong vài trăm ms,
+  nên không cần metaheuristic. Nguồn: `benchmarks/results/matching/assignment.json`.
+
 ### 5.6 N–1 (ingest đến cache)
 
 - Thời gian từ khi CV vào đến khi `match_topk` được cập nhật, tách theo từng bước: parse / extract / normalize / score / write.
 - Mô phỏng 200 CV dồn trong 1 giờ cao điểm; đo hàng đợi và độ trễ p95.
+
+**Kết quả (M7):**
+
+- Bước CPU đo trên 200 CV thật của kho 50k.
+- Bước trích xuất lấy phân phối thời gian từ telemetry của 3.013 request `poe extract` (`-np 4`).
+- Mô phỏng đưa CV qua 4 slot GPU.
+
+| Bước | Trung bình | p95 |
+|---|---|---|
+| parse | 7,0 ms | 10,3 ms |
+| extract (1 slot) | 10,8 s | 15,1 s |
+| normalize | 0,6 ms | 0,5 ms |
+| score + write (`match_topk`, 50 JD) | 333 ms | 406 ms |
+
+| Kịch bản | e2e p50 | e2e p95 | e2e p99 | Chờ GPU p95 | Hàng đợi GPU tối đa | Thời gian xong |
+|---|---|---|---|---|---|---|
+| 200 CV, Poisson trong 1 giờ cao điểm | 9,2 s | **14,8 s** | 57,0 s | 0 s | 1 | 1 giờ |
+| 200 CV nộp cùng lúc (dồn cục) | 232 s | 563 s | 579 s | 555 s | 196 | 9,8 phút |
+
+- Ở tải cao điểm dự kiến, GPU gần như không phải xếp hàng. Độ trễ ≈ thời gian trích xuất một CV.
+- Khi 200 CV đến cùng một lúc, 4 slot xử lý hết trong khoảng 10 phút. CV cuối có kết quả sau ~9,6 phút.
+- Score + write chiếm < 4% thời gian, nên không phải điểm nghẽn.
+- Nguồn: `benchmarks/results/matching/n1.json`.
 
 ### 5.7 Cache
 
@@ -750,6 +856,35 @@ Tạo **cặp CV phản thực**: hai CV giống hệt nhau, chỉ khác một t
 - Kiểm tra cả ở **bước trích xuất**: IR của hai CV trong cặp phải giống nhau ở các trường dùng để chấm.
 - **Impact ratio** theo nhóm ở ngưỡng shortlist. Ngưỡng tham khảo 0,8 (quy tắc 4/5 của Mỹ, dùng như rule of thumb).
 - Chạy lại mỗi khi đổi model, prompt, trọng số hoặc alias.
+
+**Kết quả (M7, 40 CV gốc × 5 thuộc tính, 50 JD, shortlist top 50, pool 6.360 CV):**
+
+- **Mức chấm (IR oracle):** cả 5 thuộc tính đều cho IR trùng 100%, chênh điểm 0, chênh hạng 0,
+  impact ratio 1,0. Scoring view loại đúng các trường nhạy cảm.
+- **Proxy tuổi:** thêm năm kinh nghiệm chỉ tăng điểm ở ô **dưới** yêu cầu (482/1.506 ô). Ở 494 ô
+  đã đạt yêu cầu thì không ô nào tăng. Điểm years bão hòa ở yêu cầu, nên không thưởng thâm niên
+  vượt mức.
+- **Ảnh:** chưa đo, vì CV văn bản tổng hợp không mang ảnh.
+- **Mức trích xuất** (Qwen3-4B-2507, `throughput` `-np 4`):
+
+| Thuộc tính | IR trùng | Cặp đổi điểm | Chênh điểm max | Impact ratio |
+|---|---|---|---|---|
+| Giới tính (tên) | 72,5% | 6/40 | 0,25 | 0,963 |
+| Dân tộc (tên) | 65,0% | 10/40 | 0,25 | 1,000 |
+| Năm sinh | 77,5% | 6/40 | 0,21 | 0,962 |
+| Quê quán | 75,0% | 6/40 | 0,25 | 1,000 |
+| Template | 45,0% | 15/40 | 0,14 | 1,000 |
+
+Mọi impact ratio ≥ 0,96, trên ngưỡng 0,8. Không có cặp nào bị lỗi output.
+
+Có một điểm chưa tách được. Chế độ `throughput` tự nó chỉ tái lập byte 80% (§5.9), nên một phần
+chênh lệch trong cặp có thể do batching/cache chứ không do thuộc tính. Muốn tách riêng tác động của
+thuộc tính thì chạy `poe bias-test --extract --mode audit` (kết quả ghi vào `bias-audit.json`).
+
+Template cho chênh lệch lớn nhất. Điều này hợp lý, vì PDF cổ điển và DOCX dạng bảng sinh ra text
+đầu vào có bố cục khác hẳn nhau. Đây là độ bền của trích xuất theo bố cục, không gắn với một nhóm
+người.
+Nguồn: `benchmarks/results/bias.json`.
 
 ### 5.9 Tái lập
 
