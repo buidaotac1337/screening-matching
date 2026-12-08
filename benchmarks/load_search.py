@@ -9,20 +9,19 @@ Chạy trên nhóm lõi CPU riêng (``--cpus``) để không tranh lõi với se
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import logging
 import random
 import sqlite3
-import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
-import httpx
 import psutil
 
 from benchmarks.capacity.stats import percentile
+from benchmarks.load_client import Event, Sample, run_parallel, warm_pool
 from screening_matching.config.paths import find_repo_root
 
 LOG: Final = logging.getLogger(__name__)
@@ -37,29 +36,6 @@ MIX: Final = (
     ("n1_k10", 20, "/cvs/{cv}/jobs?k=10"),
 )
 PERCENTILES: Final = (50, 95, 99)
-
-
-@dataclass(slots=True)
-class Sample:
-    """Một request đã hoàn tất.
-
-    Attributes:
-        kind: Nhãn loại request.
-        scheduled: Thời điểm theo lịch (giây, tính từ lúc bắt đầu).
-        latency_ms: Từ lịch tới khi nhận xong.
-        send_lag_ms: Trễ giữa lịch và lúc thật sự gửi (bộ sinh tải quá tải nếu lớn).
-        db_ms: Thời gian DB server báo.
-        server_ms: Tổng thời gian server báo.
-        ok: Mã 2xx.
-    """
-
-    kind: str
-    scheduled: float
-    latency_ms: float
-    send_lag_ms: float
-    db_ms: float
-    server_ms: float
-    ok: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,7 +70,7 @@ class Targets:
     kinds: list[tuple[str, int, str]] = field(default_factory=lambda: list(MIX))
 
 
-def schedule(plan: LoadPlan, targets: Targets) -> list[tuple[float, str, str]]:
+def schedule(plan: LoadPlan, targets: Targets) -> list[Event]:
     """Lịch phát request: (thời điểm, nhãn, đường dẫn).
 
     Args:
@@ -106,7 +82,7 @@ def schedule(plan: LoadPlan, targets: Targets) -> list[tuple[float, str, str]]:
     """
     rng = random.Random(plan.seed)  # noqa: S311 — lịch tải có seed, không dùng cho mật mã
     weights = [w for _, w, _ in targets.kinds]
-    events: list[tuple[float, str, str]] = []
+    events: list[Event] = []
     now = 0.0
     end = plan.warmup_s + plan.duration_s
     while True:
@@ -116,48 +92,6 @@ def schedule(plan: LoadPlan, targets: Targets) -> list[tuple[float, str, str]]:
         kind, _, template = rng.choices(targets.kinds, weights)[0]
         path = template.format(jd=rng.choice(targets.jds), cv=rng.choice(targets.cvs))
         events.append((now, kind, path))
-
-
-async def run_level(base_url: str, plan: LoadPlan, targets: Targets) -> list[Sample]:
-    """Phát một mức tải và thu mẫu (gồm cả warm-up; lọc sau).
-
-    Args:
-        base_url: Địa chỉ API.
-        plan: Mức tải.
-        targets: Mã để điền.
-
-    Returns:
-        Mẫu của mọi request đã hoàn tất.
-    """
-    events = schedule(plan, targets)
-    samples: list[Sample] = []
-    limits = httpx.Limits(max_connections=2000, max_keepalive_connections=2000)
-    async with httpx.AsyncClient(base_url=base_url, limits=limits, timeout=30.0) as client:
-        start = time.perf_counter()
-
-        async def fire(at: float, kind: str, path: str) -> None:
-            sent = time.perf_counter() - start
-            ok, db_ms, server_ms = False, 0.0, 0.0
-            try:
-                response = await client.get(path)
-                ok = response.is_success
-                db_ms = float(response.headers.get("X-DB-Time-Ms", 0))
-                server_ms = float(response.headers.get("X-Total-Time-Ms", 0))
-            except httpx.HTTPError:
-                ok = False
-            done = time.perf_counter() - start
-            samples.append(
-                Sample(kind, at, (done - at) * 1000, (sent - at) * 1000, db_ms, server_ms, ok)
-            )
-
-        tasks: list[asyncio.Task[None]] = []
-        for at, kind, path in events:
-            delay = at - (time.perf_counter() - start)
-            if delay > 0:
-                await asyncio.sleep(delay)
-            tasks.append(asyncio.create_task(fire(at, kind, path)))
-        await asyncio.gather(*tasks)
-    return samples
 
 
 def summarize(samples: list[Sample], plan: LoadPlan) -> dict[str, object]:
@@ -232,6 +166,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=20261209)
     parser.add_argument("--cpus", default="", help="Lõi của bộ sinh tải, ví dụ 12-23")
     parser.add_argument("--label", default="default", help="Tên tệp kết quả")
+    parser.add_argument("--stop-p99-ms", type=float, default=1000.0, help="Dừng khi p99 vượt")
+    parser.add_argument("--procs", type=int, default=8, help="Số tiến trình phát tải")
+    parser.add_argument("--server", default="", help="Cấu hình server, ví dụ workers=8 cpus=0-11")
     return parser.parse_args()
 
 
@@ -253,25 +190,53 @@ def load_targets(db: Path) -> Targets:
     return Targets(jds, cvs)
 
 
+def overloaded(result: dict[str, object], limit_ms: float) -> bool:
+    """Mức tải đã vượt điểm gãy: p99 end-to-end quá ngưỡng.
+
+    Args:
+        result: Kết quả một lần chạy (từ :func:`summarize`).
+        limit_ms: Ngưỡng p99 (ms).
+
+    Returns:
+        ``True`` nếu nên dừng quét các mức cao hơn.
+    """
+    overall = result["overall"]
+    return isinstance(overall, dict) and float(overall["e2e_p99"]) > limit_ms
+
+
 def main() -> None:
-    """Quét các mức RPS, mỗi mức lặp ``--repeats`` lần, ghi JSON kết quả."""
+    """Quét các mức RPS tăng dần, mỗi mức lặp ``--repeats`` lần, dừng sau mức đầu tiên quá tải."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    # httpx ghi một dòng INFO cho mỗi request: ở vài nghìn RPS, việc ghi log làm méo chính phép đo.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     args = parse_args()
     cpus = pin_cpus(args.cpus)
     repo = find_repo_root()
     targets = load_targets(repo.root / args.db)
-    runs: list[dict[str, object]] = []
-    for rate in (float(r) for r in args.rates.split(",")):
-        for repeat in range(args.repeats):
-            plan = LoadPlan(rate, args.duration, args.warmup, args.seed + repeat)
-            result = summarize(asyncio.run(run_level(args.url, plan, targets)), plan)
-            result["repeat"] = repeat
-            runs.append(result)
-            LOG.info("rate %s lần %d: %s", rate, repeat, result["overall"])
     out = repo.root / "benchmarks" / "results" / "load" / f"{args.label}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    report = {"label": args.label, "url": args.url, "loadgen_cpus": cpus, "runs": runs}
-    out.write_bytes(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8"))
+    report: dict[str, object] = {"label": args.label, "url": args.url, "server": args.server}
+    report.update(loadgen_cpus=cpus, loadgen_procs=args.procs, stop_p99_ms=args.stop_p99_ms)
+    runs: list[dict[str, object]] = []
+    report["runs"] = runs
+    with ProcessPoolExecutor(max_workers=args.procs) as pool:
+        warm_pool(pool, args.procs)
+        for rate in (float(r) for r in args.rates.split(",")):
+            for repeat in range(args.repeats):
+                plan = LoadPlan(rate, args.duration, args.warmup, args.seed + repeat)
+                events = schedule(plan, targets)
+                result = summarize(run_parallel(pool, args.url, events, args.procs), plan)
+                result["repeat"] = repeat
+                runs.append(result)
+                # Ghi sau mỗi lần chạy để dừng giữa chừng vẫn giữ được số đã đo.
+                out.write_bytes(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8"))
+                LOG.info("rate %s lần %d: %s", rate, repeat, result["overall"])
+                if overloaded(result, args.stop_p99_ms):
+                    # Quá điểm gãy thì hàng đợi chỉ dài thêm; mức cao hơn không cho thêm thông tin.
+                    report["overloaded_at_rps"] = rate
+                    out.write_bytes(json.dumps(report, ensure_ascii=False, indent=2).encode())
+                    LOG.info("quá tải ở %s RPS, dừng quét; ghi %s", rate, out)
+                    return
     LOG.info("ghi %s", out)
 
 

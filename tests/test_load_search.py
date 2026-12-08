@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from benchmarks.load_search import LoadPlan, Sample, Targets, schedule, summarize
+from benchmarks.load_client import Sample, split
+from benchmarks.load_search import LoadPlan, Targets, overloaded, schedule, summarize
 
 
 def test_schedule_is_seeded_and_matches_rate() -> None:
@@ -32,3 +33,19 @@ def test_summary_drops_warmup() -> None:
     overall = result["overall"]
     assert isinstance(overall, dict)
     assert overall["e2e_p99"] < 1000.0
+
+
+def test_split_keeps_every_event_in_order() -> None:
+    """Chia vòng tròn không mất request và mỗi phần vẫn tăng dần theo lịch."""
+    events = [(float(i), "a", f"/p/{i}") for i in range(10)]
+    shards = split(events, 4)
+    assert len(shards) == 4
+    assert sorted(e for shard in shards for e in shard) == events
+    assert all(shard == sorted(shard) for shard in shards)
+    assert len(split(events[:2], 4)) == 2
+
+
+def test_overloaded_uses_p99_threshold() -> None:
+    """Dừng quét khi p99 end-to-end vượt ngưỡng, không dừng khi còn dưới."""
+    assert overloaded({"overall": {"e2e_p99": 1500.0}}, 1000.0)
+    assert not overloaded({"overall": {"e2e_p99": 9.0}}, 1000.0)
