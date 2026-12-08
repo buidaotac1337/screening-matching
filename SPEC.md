@@ -167,6 +167,7 @@ screening-matching/
 │   ├── schema.gbnf              # SINH TỰ ĐỘNG từ ir_schema.json, không sửa tay
 │   ├── prompts/extract_v1.txt   # Prompt trích xuất (phần prefix cố định)
 │   └── skills/
+│       ├── symbol_tokens.csv    # C++ → cpp, C# → csharp, .NET → dotnet... trước FTS5 (§4E)
 │       ├── skills_master.csv    # Danh sách skill IT nội bộ (+ esco_uri / onet_code tùy chọn)
 │       └── skills_alias.csv     # Alias VN/EN → canonical_id
 ├── data/
@@ -368,6 +369,7 @@ Mọi điểm phải lưu thêm **điểm thành phần** và **evidence** (đo�
 **Cài đặt T1 và T2 cho quy mô 400k** (điểm nghẽn B7, B8):
 
 - **T1:** FTS5 chỉ index các trường kỹ năng/kinh nghiệm đã tách sơ bộ (hoặc text đã cắt phần thừa), không index cả CV. Áp T0 trước khi chạy MATCH. Đo ms/truy vấn ở M0.
+- **Chuẩn hóa ký hiệu trước FTS5:** tokenizer `unicode61` coi `+ # . / -` là dấu phân cách, nên `C++` và `C` cùng thành token `c`, `.NET` thành `net`, `Node.js` thành `node` + `js`. Text được đổi qua `configs/skills/symbol_tokens.csv` (`C++` → `cpp`, `C#` → `csharp`, `.NET` → `dotnet`...) bằng **cùng một hàm** (`text/symbol_tokens.py`) ở cả lúc index lẫn lúc dựng truy vấn. Số phiên bản dính liền được tách ra (`C++17` → `cpp 17`). Không dùng `tokenchars` vì dấu `.` cuối câu sẽ dính vào token.
 - **T2:** không lặp Python trên JSON. Nạp IR đã chuẩn hóa thành **ma trận thưa** CV × skill (scipy.sparse) và các vector đặc trưng số (số năm, cấp bậc, địa điểm). JD được biểu diễn thành vector trọng số. Điểm = phép nhân ma trận cộng các thành phần đã vector hóa; cổng must-have là phép mask.
 - Với cách này, chấm toàn bộ CV đã trích xuất cho cả 50 JD có thể làm mỗi khi đổi trọng số. Phễu T1 chủ yếu dùng để quyết định CV **chưa** trích xuất nào cần trích xuất lazy.
 
@@ -404,6 +406,7 @@ Quy tắc invalidation:
 
 - Đổi trọng số → chỉ `match_key` lệch → chỉ chấm lại T2. **Không trích xuất lại.**
 - Đổi alias → chạy lại từ bước chuẩn hóa trở đi.
+- Đổi `symbol_tokens.csv` → index lại `doc_fts` (hash của bảng nằm trong key của chỉ mục).
 - Đổi model, prompt hoặc schema → trích xuất lại, tạo `run_id` mới. **Không ghi đè** IR đã được dùng để ra quyết định.
 - JD đổi → chạy lại phễu cho JD đó và thay top-K của nó.
 - CV đổi → chạy lại N–1 cho CV đó.
