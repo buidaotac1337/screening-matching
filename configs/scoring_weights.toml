@@ -1,0 +1,26 @@
+# Trọng số heuristic T2 (SPEC §4E). Đổi file này chỉ làm lệch match_key: chấm lại, không trích xuất lại.
+version = "w1"
+
+[weights]
+# Tổng các trọng số bằng 1, nên điểm nằm trong [0, 1].
+must_have = 0.40
+nice_to_have = 0.20
+years = 0.20
+seniority = 0.15
+location = 0.05
+
+[gate]
+# Thiếu must-have: "zero" = điểm 0; "penalty" = nhân (1 - penalty_per_missing) cho mỗi kỹ năng thiếu.
+mode = "penalty"
+penalty_per_missing = 0.5
+
+[years]
+# Số năm liên quan = tổng thời gian các công việc có dùng ít nhất một kỹ năng must/nice của JD.
+# Thành phần years = min(số năm liên quan / max(min_years, floor_years), 1): đạt yêu cầu là đủ điểm,
+# không thưởng thâm niên vượt yêu cầu (proxy tuổi, §4K).
+floor_years = 0.5
+
+[seniority]
+# Điểm theo khoảng cách cấp bậc |CV - JD|: 0 → 1.0, 1 → 0.5, ≥ 2 → 0. CV "unknown" nhận unknown_score.
+step_penalty = 0.5
+unknown_score = 0.25

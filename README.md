@@ -39,10 +39,13 @@ uv run poe gen-data --s-cvs 400000 --force        # quy mô đầy đủ
 
 Hash nội dung ghi ở `data/mock_db.dataset.json`; sinh lại cùng seed phải ra cùng `digest.total`.
 
-Nạp IR "oracle" từ ground truth cho lớp S (để chấm điểm không cần GPU):
+Nạp IR "oracle" từ ground truth cho lớp S (để chấm điểm không cần GPU), dựng chỉ mục FTS5 và chạy
+phễu cho các JD đang mở:
 
 ```powershell
 uv run poe oracle-ir
+uv run poe match index
+uv run poe match funnel
 ```
 
 ## M2: trích xuất bằng SLM
@@ -53,3 +56,10 @@ uv run poe extract                        # trích xuất lớp T bằng model m
 ```
 
 Mỗi request ghi một dòng vào `benchmarks/telemetry.jsonl` (không có text CV).
+
+## M3–M6: matching, API, BPMN, công bằng
+
+```powershell
+uv run poe bench-matching --suite s       # chất lượng phễu trên lớp S (oracle); --suite t sau khi extract
+uv run poe bench-assign                   # M–N: min-cost flow / LSA / CP-SAT
+```

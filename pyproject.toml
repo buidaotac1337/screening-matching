@@ -10,6 +10,7 @@ dependencies = [
     "fpdf2>=2.9.0",
     "jsonschema>=4.26.0",
     "numpy>=2.5.5",
+    "ortools>=9.15.6755",
     "pypdf>=7.3.1",
     "python-docx>=1.2.0",
     "scipy>=1.18.1",
@@ -57,6 +58,9 @@ bench-capacity = { cmd = "python -m benchmarks.bench_capacity", help = "Đo năn
 gen-data = { cmd = "python -m screening_matching.gen.cli", help = "Sinh dữ liệu tổng hợp lớp S/T (SPEC §4A); --s-cvs, --t-cvs, --force" }
 oracle-ir = { cmd = "python -m screening_matching.gen.oracle_cli", help = "Nạp IR oracle cho CV lớp S vào ir_scoring (sau gen-data)" }
 extract = { cmd = "python -m screening_matching.ingestion.cli", help = "Trích xuất IR cho CV chưa có IR (backfill lớp T), cần GPU; --limit, --mode, --all" }
+match = { cmd = "python -m screening_matching.matching.cli", help = "Matching: index (parse + FTS5) hoặc funnel (phễu 1–N cho JD đang mở)" }
+bench-matching = { cmd = "python -m benchmarks.bench_matching", help = "Chất lượng matching §5.3; --suite s (lớp S, oracle) hoặc t (lớp T, cần poe extract)" }
+bench-assign = { cmd = "python -m benchmarks.bench_assign", help = "Thời gian giải M–N theo lưới §5.5, đối chiếu min-cost flow / LSA / CP-SAT" }
 bench-extract = { cmd = "python -m benchmarks.bench_extract", help = "Bake-off, ablation A0–A3, tái lập trích xuất (SPEC §5.1/5.2/5.9), cần GPU; --suite" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [
@@ -155,6 +159,11 @@ enable_error_code = [
     "truthy-bool",
     "possibly-undefined",
 ]
+
+# Module đồ thị của OR-Tools (SWIG/pybind) không có stub; CP-SAT thì có. Chỉ bỏ qua đúng module này.
+[[tool.mypy.overrides]]
+module = ["ortools.graph.python.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------
 # Pytest.

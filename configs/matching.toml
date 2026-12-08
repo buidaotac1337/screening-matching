@@ -1,0 +1,42 @@
+# Phễu 1–N, N–1 và M–N (SPEC §2.1, §2.3, §4E). Trọng số chấm điểm ở scoring_weights.toml.
+
+[funnel]
+# Mốc "hiện tại" cố định để kết quả tái lập được trên dữ liệu tổng hợp (= as_of của bộ sinh).
+as_of = "2026-12-01T00:00:00Z"
+# T0: chỉ xét CV nộp trong cửa sổ này, trừ khi truy vấn bật include_archive.
+window_months = 24
+# T1: số CV lấy theo BM25 mỗi JD.
+t1_top_k = 2000
+# T2 chấm trên: "window" = mọi CV đã có IR trong cửa sổ T0 (rẻ vì vector hóa), "t1" = chỉ top T1.
+t2_scope = "window"
+# Số dòng match_topk lưu cho mỗi JD và số dòng hiển thị mặc định.
+store_k = 500
+display_k = 50
+# Mỗi JD đưa tối đa ngần này CV chưa trích xuất (theo hạng BM25) vào hàng đợi lazy (§2.3, B2).
+lazy_cap_per_jd = 200
+
+[fts]
+# Phần đầu CV (trước tiêu đề mục đầu tiên) là họ tên, liên hệ: không index.
+# Mục có tiêu đề chứa một trong các từ này (so sau khi bỏ dấu, chữ thường) cũng không index.
+skip_sections = ["hoc van", "education", "ngoai ngu", "languages", "thong tin ca nhan", "personal", "contact", "lien he", "so thich", "hobbies"]
+# Dòng ngắn hơn hoặc bằng ngần này từ và khớp từ khóa tiêu đề được coi là tiêu đề mục.
+heading_max_words = 6
+# Từ khóa nhận diện tiêu đề mục (bỏ dấu, chữ thường).
+heading_words = ["kinh nghiem", "experience", "ky nang", "skills", "du an", "projects", "hoc van", "education", "ngoai ngu", "languages", "muc tieu", "summary", "objective", "gioi thieu", "profile", "dang tim hieu", "currently learning", "learning", "chung chi", "certifications", "thong tin ca nhan", "personal", "lien he", "contact", "so thich", "hobbies"]
+
+[locations]
+# Cách viết khác của cùng một nơi làm việc (bỏ dấu, chữ thường, bỏ khoảng trắng và dấu chấm).
+"hanoi" = ["hn", "hanoicity"]
+"tphochiminh" = ["hochiminh", "hcm", "tphcm", "hcmc", "saigon", "hochiminhcity"]
+"danang" = ["dn", "danangcity"]
+"remote" = ["tuxa", "lamviectuxa", "wfh"]
+
+[assignment]
+# Mỗi ứng viên nhận tối đa ngần này vị trí trong một đợt M–N.
+max_jobs_per_cv = 1
+# Cặp dưới ngưỡng điểm này không vào đồ thị.
+min_score = 0.3
+# Điểm thực được nhân hệ số này rồi làm tròn thành số nguyên cho min-cost flow.
+score_scale = 10000
+# Giới hạn thời gian CP-SAT (giây).
+cp_sat_time_limit_s = 30.0
