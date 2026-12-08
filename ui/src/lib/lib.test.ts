@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fmtDuration, fmtMs, fmtScore, fmtSimTime } from "./format";
 import { findRanges, segments } from "./highlight";
+import { drawableCounts } from "./overlays";
 import { sankeyData, totalScore } from "./sankey";
 
 describe("highlight", () => {
@@ -65,5 +66,13 @@ describe("format", () => {
     expect(fmtScore(0.12345)).toBe("0.123");
     expect(fmtSimTime("2026-12-01T08:05:00+07:00")).toBe("01/12 08:05");
     expect(fmtDuration(90_061)).toBe("1 ngày 01:01");
+  });
+});
+
+describe("overlays", () => {
+  it("bỏ bộ đếm của nút không có trong sơ đồ đang hiển thị", () => {
+    const counts = { extract: { locked: 1 }, solve_mn: { pending: 2 } };
+    const nodes = new Set(["extract", "match"]);
+    expect(drawableCounts(counts, (id) => nodes.has(id))).toEqual([["extract", { locked: 1 }]]);
   });
 });

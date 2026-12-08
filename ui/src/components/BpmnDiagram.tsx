@@ -4,6 +4,7 @@ import "bpmn-js/dist/assets/diagram-js.css";
 import "bpmn-js/dist/assets/bpmn-js.css";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { drawableCounts } from "../lib/overlays";
 
 interface Overlays {
   add(
@@ -18,6 +19,10 @@ interface Canvas {
   zoom(level: "fit-viewport"): void;
   addMarker(id: string, marker: string): void;
   removeMarker(id: string, marker: string): void;
+}
+
+interface ElementRegistry {
+  get(id: string): unknown;
 }
 
 interface EventBus {
@@ -63,6 +68,8 @@ export function BpmnDiagram(props: {
 }): ReactNode {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<NavigatedViewer | null>(null);
+  // Viewer mới được gán ngay, nhưng chỉ vẽ overlay được sau khi importXML xong.
+  const imported = useRef(false);
   const [ready, setReady] = useState(0);
   const { xml, onSelect } = props;
 
@@ -72,6 +79,7 @@ export function BpmnDiagram(props: {
     }
     const instance = new NavigatedViewer({ container: host.current });
     viewer.current = instance;
+    imported.current = false;
     let alive = true;
     instance
       .importXML(xml)
@@ -79,6 +87,7 @@ export function BpmnDiagram(props: {
         if (!alive) {
           return;
         }
+        imported.current = true;
         instance.get<Canvas>("canvas").zoom("fit-viewport");
         instance.get<EventBus>("eventBus").on("element.click", (event) => {
           if (event.element.type !== "bpmn:Process") {
@@ -97,13 +106,16 @@ export function BpmnDiagram(props: {
 
   useEffect(() => {
     const instance = viewer.current;
-    if (!instance || ready === 0) {
+    if (!instance || ready === 0 || !imported.current) {
       return;
     }
     const overlays = instance.get<Overlays>("overlays");
     const canvas = instance.get<Canvas>("canvas");
+    const registry = instance.get<ElementRegistry>("elementRegistry");
     overlays.remove({ type: "counts" });
-    for (const [nodeId, counts] of Object.entries(props.counts)) {
+    for (const [nodeId, counts] of drawableCounts(props.counts, (id) =>
+      Boolean(registry.get(id)),
+    )) {
       overlays.add(nodeId, "counts", { position: { top: -14, right: 14 }, html: badge(counts) });
       const active = (counts.locked ?? 0) + (counts.pending ?? 0) + (counts.open_tasks ?? 0) > 0;
       canvas.removeMarker(nodeId, "node-active");
