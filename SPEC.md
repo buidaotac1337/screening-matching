@@ -671,6 +671,32 @@ Metric:
   - Thời gian backfill 400k CV, và phần trong cửa sổ T0.
   - Thời gian xử lý 200 CV/ngày.
 
+**Kết quả ablation (M2, Qwen3-4B-2507, 48 CV dev chia đều VN/EN, mỗi arm chạy một lần):**
+
+| Arm | `-np` | Hợp lệ | F1 kỹ năng | Đúng số năm | Input chưa cache/CV | Prefill ms/CV | TTFT p50 ms | TPOT ms | CV/phút |
+|---|---|---|---|---|---|---|---|---|---|
+| A0 | 1 | 0,92 | 0,943 | 0,88 | 2.124 | 571 | 565 | 10,6 | 10,3 |
+| A1 | 1 | 1,00 | 0,989 | 0,96 | 2.124 | 560 | 562 | 10,7 | 10,3 |
+| A2 | 1 | 1,00 | 0,989 | 0,96 | 621 | 198 | 191 | 10,7 | 10,9 |
+| A3 | 1 | 1,00 | 0,988 | 0,83 | 600 | 185 | 273 | 10,3 | 10,7 |
+| A0 | 4 | 0,90 | 0,932 | 0,85 | 2.124 | 649 | 645 | 19,3 | 22,9 |
+| A1 | 4 | 1,00 | 0,989 | 0,96 | 2.124 | 647 | 645 | 19,5 | 22,5 |
+| A2 | 4 | 1,00 | 0,989 | 0,94 | 717 | 279 | 236 | 17,0 | **26,5** |
+| A3 | 4 | 1,00 | 0,988 | 0,83 | 637 | 225 | 303 | 16,1 | 26,7 |
+| A0 | 8 | 0,90 | 0,932 | 0,85 | 2.124 | 722 | 711 | 41,2 | 21,5 |
+| A1 | 8 | 1,00 | 0,989 | 0,96 | 2.124 | 738 | 709 | 41,9 | 20,6 |
+| A2 | 8 | 1,00 | 0,989 | 0,94 | 845 | 382 | 273 | 36,9 | 23,7 |
+| A3 | 8 | 1,00 | 0,989 | 0,83 | 685 | 321 | 349 | 31,1 | 27,5 |
+
+Mức `-np 2` nằm giữa hai mức 1 và 4 và có cùng xu hướng (xem `benchmarks/results/extraction/ablation.json`).
+
+Kết luận:
+
+- **Grammar (A0 → A1) gần như không tốn gì** (TPOT +1–2%) và có lợi rõ: output hợp lệ tăng từ 0,90–0,92 lên 1,00, F1 kỹ năng từ 0,93 lên 0,99. Một output không hợp lệ làm mất trắng cả CV đó. Giữ grammar.
+- **Prefix cache (A1 → A2)** giảm input chưa cache 71% (2.124 → ~620 token/CV) và TTFT 2,6–2,9 lần, chất lượng giữ nguyên. Thông lượng chỉ tăng 6–18%, vì decode (~490 token output/CV) mới là phần chính (§10.1). KV hit rate đo được 0,60–0,71, sát trần P/(P+C).
+- **Prompt compact (A3)** không đáng: prefix đã được cache, nên rút prompt chỉ nhanh thêm 0–16%, trong khi đúng số năm giảm từ 0,96 xuống 0,83 và giá trị không có căn cứ tăng. Giữ prompt verbose.
+- **Song song:** pipeline thật đạt đỉnh quanh `-np 4` (26,5 CV/phút với A2), còn `-np 8` chậm hơn (23,7; bake-off 300 CV cũng ra 23,0). Mức này thấp hơn số M0 (32 CV/phút ở `-np 16`, §10.5). TPOT ở `-np 8` là 37 ms, gần gấp đôi số M0, vì prompt thật dài hơn và có thêm grammar. [KIỂM TRA] `profiles.throughput` vẫn để `-np 16` theo M0. Telemetry của lần `poe extract` trên 3.000 CV lớp T là căn cứ để chốt lại.
+
 ### 5.3 Chất lượng matching (lớp S và T)
 
 - NDCG@10/20, Recall@50/100, MAP so với `gt_pair_relevance`.
@@ -729,6 +755,15 @@ Tạo **cặp CV phản thực**: hai CV giống hệt nhau, chỉ khác một t
 
 - Chế độ `audit`: chạy golden set 2 lần → tỷ lệ `output_sha256` trùng nhau.
 - Chế độ `throughput`: đo cùng tỷ lệ đó để thấy mức lệch do batching và cache. Ghi rõ đây là hành vi đã biết, không phải lỗi.
+
+**Kết quả (M2, golden set 50 CV, Qwen3-4B-2507, mỗi chế độ chạy 2 lần):**
+
+| Chế độ | Output trùng byte | Hợp lệ | F1 kỹ năng (lần 1 / lần 2) | CV/phút |
+|---|---|---|---|---|
+| `audit` (`-np 1`, không prefix cache) | **100%** | 1,00 | 0,983 / 0,983 | 10,3 |
+| `throughput` (`-np 8`, prefix cache) | 80% | 1,00 | 0,989 / 0,986 | 22,5–22,8 |
+
+Như dự kiến, `audit` tái lập từng byte. Ở `throughput`, 10/50 CV có output khác giữa hai lần do thứ tự batch và trạng thái cache khác nhau, nhưng chất lượng chỉ lệch 0,003 F1. Khi cần bằng chứng (khiếu nại, kiểm toán), chạy lại CV đó ở chế độ `audit`. Nguồn: `benchmarks/results/extraction/repro.json`.
 
 ---
 
