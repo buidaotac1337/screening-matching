@@ -20,6 +20,7 @@ data/*.sqlite
 data/*.sqlite-*
 data/docs/
 data/*.dataset.json
+data/*.log
 models/
 *.gguf
 

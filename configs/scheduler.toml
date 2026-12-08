@@ -1,0 +1,24 @@
+# BPMN simulator: hàng đợi ưu tiên, khóa job, retry, timer và recruiter mock (SPEC §4H).
+
+[engine]
+state_db = "data/bpmn_state.sqlite"
+lock_duration_s = 300        # job bị khóa quá hạn này thì worker khác lấy lại được
+default_retries = 3          # số lần thử khi worker báo fail; về 0 thì vào dead-letter
+retry_timeout_s = 30         # chờ trước lần thử lại
+http_timeout_s = 10          # timeout tường minh cho mọi lệnh gọi HTTP của worker
+
+[topics]
+# Worker trích xuất lấy job theo thứ tự này; backfill chỉ chạy khi hai hàng trên rỗng (B4).
+extract_priority = ["cv-extract-new", "cv-extract-lazy", "cv-extract-backfill"]
+extract_slots = 8            # không vượt số slot llama-server
+other = ["cv-match-n1", "jd-funnel", "mn-assign"]
+
+[recruiter]
+seed = 20261209
+approve_top_n = 10           # duyệt top-N shortlist
+override_rate = 0.1          # xác suất ghi đè một quyết định (kèm lý do)
+override_reasons = [
+    "Kinh nghiệm dự án phù hợp hơn điểm số thể hiện",
+    "Cần thêm phỏng vấn kỹ thuật trước khi duyệt",
+    "Ưu tiên ứng viên khác cho vị trí này",
+]

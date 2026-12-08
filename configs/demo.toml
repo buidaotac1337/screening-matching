@@ -1,0 +1,26 @@
+# Chế độ demo (SPEC §4L): đồng hồ tua nhanh và kịch bản "Một ngày làm việc".
+seed = 20261209
+work_db = "data/demo.sqlite"          # bản sao DB chính, demo ghi vào đây
+state_db = "data/demo_state.sqlite"   # trạng thái BPMN của demo
+origin = "2026-12-01T08:00:00+07:00"  # giờ mô phỏng lúc bắt đầu
+speed = 288.0                         # giây mô phỏng trên mỗi giây thật: 1 ngày = 5 phút
+# Chế độ replay giả lập năng lực GPU bằng R đo ở M2 (CV/phút, qwen3-4b np8, bake-off §5.1).
+replay_rate_cv_per_min = 23.0
+# Tỷ lệ CV lớp T (ngoài nhóm CV mới) bị xóa IR trên bản sao, mô phỏng kho chưa backfill xong
+# để phễu 1–N có việc lazy.
+unextracted_share = 0.5
+
+[one_day]
+new_cvs = 200
+arrivals_start_h = 0.0    # 08:00
+arrivals_end_h = 9.0      # 17:00
+jd_open_h = 2.0           # 10:00: mở JD mới
+weights_change_h = 7.0    # 15:00: đổi trọng số, chỉ T2 chạy lại
+
+# Trọng số mới ở bước 5 (tổng bằng 1); các tham số khác giữ như scoring_weights.toml.
+[one_day.weights]
+must_have = 0.30
+nice_to_have = 0.30
+years = 0.20
+seniority = 0.15
+location = 0.05

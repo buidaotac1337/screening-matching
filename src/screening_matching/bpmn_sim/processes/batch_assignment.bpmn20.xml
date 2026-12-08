@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Đợt phân bổ M–N định kỳ, recruiter duyệt kết quả (SPEC §4H). -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:flowable="http://flowable.org/bpmn"
+             id="batchAssignmentDefinitions"
+             targetNamespace="http://screening-matching.local/bpmn">
+  <process id="batch_assignment" name="Phân bổ M–N định kỳ" isExecutable="true">
+    <startEvent id="start" name="Mỗi ngày">
+      <timerEventDefinition>
+        <timeCycle>R/PT24H</timeCycle>
+      </timerEventDefinition>
+    </startEvent>
+    <serviceTask id="assign" name="Giải M–N" flowable:type="external-worker" flowable:topic="mn-assign"/>
+    <userTask id="reviewAssignment" name="Recruiter duyệt phân bổ"/>
+    <endEvent id="end" name="Phân bổ đã duyệt"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="assign"/>
+    <sequenceFlow id="f2" sourceRef="assign" targetRef="reviewAssignment"/>
+    <sequenceFlow id="f3" sourceRef="reviewAssignment" targetRef="end"/>
+  </process>
+  <bpmndi:BPMNDiagram id="batchAssignmentDiagram">
+    <bpmndi:BPMNPlane id="batchAssignmentPlane" bpmnElement="batch_assignment">
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="100" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="assign_di" bpmnElement="assign"><dc:Bounds x="200" y="100" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reviewAssignment_di" bpmnElement="reviewAssignment"><dc:Bounds x="390" y="100" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="580" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="136" y="140"/><di:waypoint x="200" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="320" y="140"/><di:waypoint x="390" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="510" y="140"/><di:waypoint x="580" y="140"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

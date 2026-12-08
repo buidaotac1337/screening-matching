@@ -455,7 +455,15 @@ Quy tắc invalidation:
 | `GET /tasks`, `POST /tasks/{id}/complete` | Hộp việc recruiter (user task) |
 | `GET /ops/metrics` | Hàng đợi, throughput, ETA backfill, GPU, độ cũ cache |
 | `GET /events` | SSE: sự kiện job, process, cache cho UI |
-| `POST /demo/scenario`, `POST /demo/clock` | Chạy kịch bản và điều khiển đồng hồ tua nhanh; chỉ bật ở chế độ demo |
+| `GET /demo/status`, `POST /demo/scenario`, `POST /demo/clock` | Trạng thái, chạy kịch bản, tua/dừng/nhảy đồng hồ; chỉ bật ở chế độ demo (`poe demo`) |
+| `GET /jds`, `GET /cvs`, `GET /jds/{id}/funnel`, `GET /cvs/{id}/file` | Cho UI: danh sách, số CV và ms mỗi tầng T0→T3 (chỉ đọc), file gốc |
+| `GET /processes/{key}/nodes/{node}/instances`, `POST /ops/dead-letter/{job}/retry` | Màn Luồng và Vận hành |
+| `GET /assignment-batches/{batch_id}` | Các cặp của một đợt M–N đã ghi (task duyệt phân bổ chỉ giữ `batchId`) |
+| `POST /runtime/process-instances`, `POST /external-job-api/acquire/jobs…` | REST mô phỏng Flowable (§4H) |
+
+`/cvs/{id}/trace` che danh tính (tên, email, số điện thoại, địa chỉ, năm sinh lấy từ `identity_vault`) trong text sau parse và output thô của model (`api/redact.py`).
+
+`POST /assignments` nhận thêm `cap`, `max_jobs_per_cv`, `min_score` để ghi đè cấu hình (thanh trượt màn 4).
 
 Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gian** riêng biệt. Để giữ p99 (điểm nghẽn B9): payload mặc định gọn (evidence chỉ trả khi có `?detail=1`), serialize bằng orjson, chạy nhiều worker uvicorn, mỗi worker một kết nối SQLite chỉ đọc. API **không trả trường danh tính**, trừ endpoint dành cho màn hình duyệt (mô phỏng quyền recruiter).
 
@@ -463,11 +471,13 @@ Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gi
 
 **Ba process mẫu** (`processes/*.bpmn20.xml`, chuẩn BPMN 2.0, có namespace Flowable để sau này import được):
 
-1. `cv_ingestion`: message start "CV nhận được" → external worker task `cv-extract-new` → external worker task `cv-match-n1` → end. Có boundary error → user task "xử lý thủ công".
+1. `cv_ingestion`: message start "CV nhận được" → external worker task trích xuất → external worker task `cv-match-n1` → end. Có boundary error `EXTRACT_FAILED` → user task "xử lý thủ công". Topic của bước trích xuất là biểu thức `${extractTopic}` (biến process `cv-extract-new`, `cv-extract-lazy` hoặc `cv-extract-backfill`), nên một process phục vụ cả ba hàng ưu tiên. [KIỂM TRA] Flowable có đánh giá biểu thức trong `flowable:topic` không; nếu không, tách thành ba process hoặc dùng gateway.
 2. `jd_screening`: start "JD mở/sửa" → `jd-funnel` → **user task "Recruiter duyệt shortlist"** → end.
 3. `batch_assignment`: timer start → `mn-assign` → **user task "Recruiter duyệt phân bổ"** → end.
 
-**Engine tối giản** (`engine.py`): chỉ hỗ trợ tập con cần dùng, gồm start/end, external worker task, user task, timer, boundary error. Trạng thái lưu trong SQLite.
+**Engine tối giản** (`engine.py`, `flow.py`, `store.py`): chỉ hỗ trợ tập con cần dùng, gồm start/end, external worker task, user task, timer (chu kỳ ISO-8601 đọc từ `timeCycle`), boundary error. Trạng thái lưu trong SQLite riêng (`data/bpmn_state.sqlite`, schema `bpmn_sim/migrations/`), tách khỏi DB nghiệp vụ. Đồng hồ inject được: `ManualClock` cho mô phỏng rời rạc (`poe bpmn`, test), `ScaledClock` cho demo. Khởi tạo instance idempotent theo business key. Mọi bước ghi bảng `events` (nguồn của SSE).
+
+**Kết quả end-to-end (`uv run poe bpmn`, replay trên DB đầy đủ):** 20 CV mới (1 lỗi tạm thời tới dead-letter, 1 lỗi nghiệp vụ tới task thủ công), mở 1 JD sinh 92 instance lazy, timer M–N, chạy lại dead-letter, xử lý thủ công: kết thúc 113 instance hoàn tất, không còn job dead. Số liệu: `benchmarks/results/bpmn/e2e.json`.
 
 **REST mô phỏng External Worker** (`external_jobs.py`), theo hình dạng API của Flowable ([KIỂM TRA] đường dẫn chính xác với tài liệu Flowable trước khi tích hợp thật):
 

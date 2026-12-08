@@ -7,13 +7,18 @@ license = "MIT"
 requires-python = ">=3.12,<3.13"
 # Thư viện runtime được thêm theo từng mốc bằng `uv add <gói>`; phiên bản chính xác nằm trong uv.lock.
 dependencies = [
+    "fastapi>=0.165.2",
     "fpdf2>=2.9.0",
+    "httpx>=0.29.0",
     "jsonschema>=4.26.0",
     "numpy>=2.5.5",
+    "orjson>=3.13.0",
     "ortools>=9.15.6755",
+    "psutil>=7.2.2",
     "pypdf>=7.3.1",
     "python-docx>=1.2.0",
     "scipy>=1.18.1",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
@@ -25,6 +30,7 @@ dev = [
     "ruff>=0.14",
     "scipy-stubs>=1.18.1.1",
     "types-jsonschema>=4.26.0.20261006",
+    "types-psutil>=7.2.2.20261206",
 ]
 
 [build-system]
@@ -61,7 +67,13 @@ extract = { cmd = "python -m screening_matching.ingestion.cli", help = "Trích x
 match = { cmd = "python -m screening_matching.matching.cli", help = "Matching: index (parse + FTS5) hoặc funnel (phễu 1–N cho JD đang mở)" }
 bench-matching = { cmd = "python -m benchmarks.bench_matching", help = "Chất lượng matching §5.3; --suite s (lớp S, oracle) hoặc t (lớp T, cần poe extract)" }
 bench-assign = { cmd = "python -m benchmarks.bench_assign", help = "Thời gian giải M–N theo lưới §5.5, đối chiếu min-cost flow / LSA / CP-SAT" }
+bench-n1 = { cmd = "python -m benchmarks.bench_n1", help = "N–1 §5.6: đo từng bước CPU và mô phỏng 200 CV/giờ cao điểm qua slot GPU" }
+load-search = { cmd = "python -m benchmarks.load_search", help = "Bộ sinh tải open-loop §5.4: --rates, --duration, --repeats, --cpus, --label" }
+bpmn = { cmd = "python -m screening_matching.bpmn_sim.cli", help = "Kịch bản end-to-end BPMN simulator (replay): CV mới, JD, timer M–N, dead-letter, xử lý thủ công" }
+demo = { cmd = "python -m screening_matching.demo.cli", help = "Demo §4L: API + UI, kịch bản \"Một ngày làm việc\"; --backend replay|llm, --recruiter-mock" }
 bias-test = { cmd = "python -m benchmarks.bias_test", help = "Kiểm thử thiên lệch §5.8 bằng cặp phản thực; --extract để đo cả bước trích xuất (GPU)" }
+bench-cache = { cmd = "python -m benchmarks.bench_cache", help = "Cache §5.7: chi phí invalidation, độ cũ, tỷ lệ truy vấn trúng dòng dirty" }
+serve = { cmd = "python -m screening_matching.api.serve", help = "Chạy search API (uvicorn); --workers, --cpus, --db, --ground-truth" }
 bench-extract = { cmd = "python -m benchmarks.bench_extract", help = "Bake-off, ablation A0–A3, tái lập trích xuất (SPEC §5.1/5.2/5.9), cần GPU; --suite" }
 fix = { sequence = ["fmt", "lint-fix"], help = "Tự sửa định dạng và lint" }
 check = { sequence = [

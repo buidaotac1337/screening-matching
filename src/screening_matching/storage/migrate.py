@@ -19,6 +19,7 @@ from screening_matching.console import setup_cli_logging
 from screening_matching.storage.connection import connect
 
 LOGGER = logging.getLogger(__name__)
+MAIN_PACKAGE: Final = "screening_matching.storage"
 MIGRATION_NAME: Final = re.compile(r"^(?P<version>\d{4})_[a-z0-9_]+\.sql$")
 
 
@@ -41,8 +42,11 @@ class Migration:
     sql: str
 
 
-def discover_migrations() -> list[Migration]:
+def discover_migrations(package: str = MAIN_PACKAGE) -> list[Migration]:
     """Đọc các file migration đi kèm package, sắp theo số thứ tự.
+
+    Args:
+        package: Package chứa thư mục ``migrations/`` (DB chính hoặc DB trạng thái BPMN).
 
     Returns:
         Danh sách migration.
@@ -50,7 +54,7 @@ def discover_migrations() -> list[Migration]:
     Raises:
         MigrationError: Nếu tên file sai mẫu hoặc số thứ tự không liên tiếp từ 1.
     """
-    folder = files("screening_matching.storage").joinpath("migrations")
+    folder = files(package).joinpath("migrations")
     migrations: list[Migration] = []
     for entry in folder.iterdir():
         if not entry.name.endswith(".sql"):
@@ -110,18 +114,19 @@ def apply_migrations(conn: sqlite3.Connection, migrations: list[Migration]) -> l
     return applied
 
 
-def migrate(path: Path) -> list[int]:
+def migrate(path: Path, package: str = MAIN_PACKAGE) -> list[int]:
     """Mở (hoặc tạo) cơ sở dữ liệu và đưa schema lên phiên bản mới nhất.
 
     Args:
         path: File cơ sở dữ liệu.
+        package: Package chứa migration.
 
     Returns:
         Các phiên bản vừa áp dụng.
     """
     conn = connect(path)
     try:
-        return apply_migrations(conn, discover_migrations())
+        return apply_migrations(conn, discover_migrations(package))
     finally:
         conn.close()
 

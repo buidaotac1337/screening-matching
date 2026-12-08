@@ -62,5 +62,10 @@ Mỗi request ghi một dòng vào `benchmarks/telemetry.jsonl` (không có text
 ```powershell
 uv run poe bench-matching --suite s       # chất lượng phễu trên lớp S (oracle); --suite t sau khi extract
 uv run poe bench-assign                   # M–N: min-cost flow / LSA / CP-SAT
+uv run poe bench-n1                       # N–1: thời gian từng bước, mô phỏng giờ cao điểm
+uv run poe bench-cache                    # chi phí invalidation, độ cũ
+uv run poe serve --workers 4 --cpus 0-7   # API ở http://127.0.0.1:8000
+uv run poe load-search --cpus 8-11        # open-loop load test (chạy khi serve đang bật)
+uv run poe bpmn                           # kịch bản end-to-end của BPMN simulator (replay)
 uv run poe bias-test --extract            # kiểm thử thiên lệch, cả mức oracle và mức trích xuất
 ```

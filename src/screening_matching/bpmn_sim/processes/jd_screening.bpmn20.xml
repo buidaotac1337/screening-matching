@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- JD mở hoặc sửa: chạy phễu 1–N, recruiter duyệt shortlist (SPEC §4H). -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:flowable="http://flowable.org/bpmn"
+             id="jdScreeningDefinitions"
+             targetNamespace="http://screening-matching.local/bpmn">
+  <message id="jdOpened" name="jdOpened"/>
+  <process id="jd_screening" name="Sàng lọc theo JD" isExecutable="true">
+    <startEvent id="start" name="JD mở/sửa">
+      <messageEventDefinition messageRef="jdOpened"/>
+    </startEvent>
+    <serviceTask id="funnel" name="Phễu 1–N" flowable:type="external-worker" flowable:topic="jd-funnel"/>
+    <userTask id="reviewShortlist" name="Recruiter duyệt shortlist"/>
+    <endEvent id="end" name="Shortlist đã duyệt"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="funnel"/>
+    <sequenceFlow id="f2" sourceRef="funnel" targetRef="reviewShortlist"/>
+    <sequenceFlow id="f3" sourceRef="reviewShortlist" targetRef="end"/>
+  </process>
+  <bpmndi:BPMNDiagram id="jdScreeningDiagram">
+    <bpmndi:BPMNPlane id="jdScreeningPlane" bpmnElement="jd_screening">
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="100" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="funnel_di" bpmnElement="funnel"><dc:Bounds x="200" y="100" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reviewShortlist_di" bpmnElement="reviewShortlist"><dc:Bounds x="390" y="100" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="580" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="136" y="140"/><di:waypoint x="200" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="320" y="140"/><di:waypoint x="390" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="510" y="140"/><di:waypoint x="580" y="140"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
