@@ -31,6 +31,8 @@ h1 { font: 600 17px/24px var(--sans); margin: 0; }
 ol.flowsteps { padding-left: 22px; margin: 0; } ol.flowsteps li { margin: 4px 0; color: var(--muted); }
 .step { font: 500 14px/20px var(--sans); color: var(--ink); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; }
 .step:hover { border-color: var(--line); background: var(--card); }
+.crumb { font: 500 13px/18px var(--sans); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-bottom: 14px; cursor: pointer; }
+.crumb:hover { color: var(--ink); border-color: var(--ink); }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: calc(100vh - 57px); }
 .canvas { padding: 16px; overflow: auto; }
 svg.map { width: 100%; min-width: 980px; height: auto; display: block; }
@@ -39,7 +41,7 @@ aside { border-left: 1px solid var(--line); background: var(--card); padding: 24
 
 .lane rect { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
 .lane text { fill: var(--c); font: 600 11px var(--sans); letter-spacing: .6px; text-transform: uppercase; }
-.edge { fill: none; stroke: var(--edge); stroke-width: 1.2; transition: stroke 120ms linear, opacity 120ms linear; }
+.edge { stroke-linejoin: miter; fill: none; stroke: var(--edge); stroke-width: 1.2; transition: stroke 120ms linear, opacity 120ms linear; }
 .edge.dash { stroke-dasharray: 4 4; }
 .edge.hot { stroke: var(--ink); }
 .node { cursor: pointer; transition: opacity 120ms linear; }
@@ -261,18 +263,20 @@ const N = [
 
 const E = [
   ["gen", "cv"], ["cv", "parse"], ["parse", "queue"], ["queue", "slm"], ["slm", "validate"], ["validate", "norm"],
-  ["norm", "vault"], ["vault", "db"], ["n1", "cache"], ["jd", "t0"], ["t0", "t1"], ["t1", "t2"],
-  ["t1", "lazy", "dash", "M312 382 V306 Q312 300 318 300 H331"],
-  ["lazy", "queue", "dash", "M357 274 V152 Q357 140 369 140 H386"],
-  ["t2", "cache"], ["cache", "api"], ["cache", "mn"], ["api", "ui"], ["ui", "rec"],
-  ["mn", "rec", "dash", "M440 567 V557 Q440 545 452 545 H948 Q960 545 960 557 V568"],
-  ["parse", "db", "", "M300 92 V74 Q300 62 312 62 H1088 Q1100 62 1100 74 V91"],
-  ["db", "t0", "", "M1124 120 H1180 Q1192 120 1192 132 V225 Q1192 237 1180 237 H197 Q185 237 185 249 V372"],
-  ["db", "t1", "", "M1124 120 H1180 Q1192 120 1192 132 V225 Q1192 237 1180 237 H300 Q288 237 288 249 V380"],
-  ["db", "t2", "", "M1124 120 H1180 Q1192 120 1192 132 V225 Q1192 237 1180 237 H452 Q440 237 440 249 V386"],
-  ["db", "n1", "", "M1124 120 H1180 Q1192 120 1192 132 V225 Q1192 237 1180 237 H802 Q790 237 790 249 V370"],
-  ["bpmn", "cv", "dash", "M150 567 V509 Q150 497 138 497 Q124 497 124 485 V152 Q124 140 136 140 H162"],
-  ["bpmn", "jd", "dash", "M150 567 V509 Q150 497 138 497 H82 Q70 497 70 485 V476"], ["bpmn", "mn", "dash"],
+  ["norm", "vault"], ["vault", "db"], ["n1", "cache"], ["jd", "t0"], ["t0", "t1"], ["t1", "t2"], ["t2", "cache"],
+  ["api", "ui"], ["ui", "rec"], ["bpmn", "mn", "dash"],
+  ["t1", "lazy", "dash", "M312 382 V300 H331"],
+  ["lazy", "queue", "dash", "M357 274 V140 H387"],
+  ["cache", "api", "", "M590 474 V500 H640 V567"],
+  ["cache", "mn", "", "M590 474 V500 H440 V567"],
+  ["mn", "rec", "dash", "M468 595 H540 V530 H960 V568"],
+  ["parse", "db", "", "M300 92 V62 H1100 V91"],
+  ["db", "t0", "", "M1124 120 H1192 V237 H185 V372"],
+  ["db", "t1", "", "M1124 120 H1192 V237 H288 V380"],
+  ["db", "t2", "", "M1124 120 H1192 V237 H440 V386"],
+  ["db", "n1", "", "M1124 120 H1192 V237 H790 V370"],
+  ["bpmn", "cv", "dash", "M150 567 V497 H124 V140 H162"],
+  ["bpmn", "jd", "dash", "M150 567 V497 H70 V476"],
 ];
 
 const FLOWS = {
@@ -300,7 +304,7 @@ const panel = document.getElementById("panel");
 const tip = document.getElementById("tip");
 const byId = Object.fromEntries(N.map((n) => [n.id, n]));
 const laneOf = (n) => LANES.findIndex((l) => n.y >= l.y && n.y < l.y + l.h);
-let current = null, pinned = null, flowPinned = null;
+let pinned = null, flowPinned = null;
 
 function el(tag, attrs, parent) {
   const node = document.createElementNS(NS, tag);
@@ -339,21 +343,17 @@ function drawMap() {
     const g = el("g", { class: `node l${laneOf(n)}`, transform: `translate(${n.x} ${n.y})`, "data-id": n.id, tabindex: "0" }, map);
     g.innerHTML = SHAPES[n.s] + `<text class="label" y="50">${n.l}</text><text class="sub" y="65">${n.sub}</text>` +
       (n.tag ? `<text class="tag ${n.tag.toLowerCase()}" y="-36">${n.tag}</text>` : "");
-    // Panel giữ nút vừa rê, để người đọc đưa chuột sang panel mà nội dung không mất.
-    g.addEventListener("mouseenter", () => { if (!pinned && !flowPinned) show(n.id); });
-    g.addEventListener("mouseleave", () => { if (!pinned && !flowPinned) show(null); });
-    g.addEventListener("focus", () => { if (!pinned && !flowPinned) show(n.id); });
-    g.addEventListener("click", () => pin(pinned === n.id ? null : n.id));
+    g.addEventListener("mouseenter", () => { if (!pinned) render(n.id); });
+    g.addEventListener("mouseleave", () => { if (!pinned) render(); });
+    g.addEventListener("focus", () => { if (!pinned) render(n.id); });
+    g.addEventListener("click", () => { pinned = pinned === n.id ? null : n.id; render(); });
   }
-  map.addEventListener("click", (e) => { if (!e.target.closest(".node")) pin(null); });
-}
-
-// Bấm một nút để ghim panel: rê qua nút khác không đổi nội dung, nên dùng được phần mô phỏng.
-function pin(id) {
-  pinFlow(null);
-  pinned = id;
-  for (const g of map.querySelectorAll(".node")) g.classList.toggle("pin", g.dataset.id === id);
-  show(id);
+  // Bấm chỗ trống: lần đầu bỏ ghim nút, lần sau mới thoát luồng.
+  map.addEventListener("click", (e) => {
+    if (e.target.closest(".node")) return;
+    if (pinned) pinned = null; else flowPinned = null;
+    render();
+  });
 }
 
 function highlight(ids) {
@@ -368,20 +368,43 @@ function neighbours(id) {
   return ids;
 }
 
+const flowIds = (key) => new Set(N.filter((n) => n.f.includes(key)).map((n) => n.id));
+
+// Phần tô sáng: luồng đang ghim (cộng nút đang xem), nếu không thì nút đang xem và hàng xóm của nó.
+function lit(id) {
+  if (flowPinned) return id ? new Set([...flowIds(flowPinned), id]) : flowIds(flowPinned);
+  return id ? neighbours(id) : new Set();
+}
+
+// Giao diện chỉ có hai trạng thái ghim: luồng và nút. Mọi thao tác đổi hai biến này rồi gọi render(),
+// nên chọn một nút không làm mất luồng đang xem, và ngược lại.
+function render(hoverId = null) {
+  const id = hoverId ?? pinned;
+  for (const g of map.querySelectorAll(".node")) g.classList.toggle("pin", g.dataset.id === pinned);
+  for (const c of document.querySelectorAll(".chip")) c.classList.toggle("on", c.dataset.k === flowPinned);
+  highlight(lit(id));
+  tip.style.display = "none";
+  if (!id && flowPinned) showFlow(flowPinned);
+  else showNode(id);
+}
+
+// Trả phần tô sáng về trạng thái ghim mà không vẽ lại panel, để phần thử tính giữ nguyên.
+function settle() {
+  highlight(lit(pinned));
+}
+
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const item = (t) => Array.isArray(t) ? `${esc(t[0])}<span class="info" data-tip="${esc(t[1])}">i</span>` : esc(t);
 const list = (title, items, cls = "") => items.length ? `<h3>${title}</h3><ul class="${cls}">${items.map((t) => `<li>${item(t)}</li>`).join("")}</ul>` : "";
+const crumb = () => flowPinned ? `<button class="crumb" data-back>← ${esc(FLOWS[flowPinned].l)}</button>` : "";
 
-function show(id) {
-  current = id;
+function showNode(id) {
   const n = id ? byId[id] : OVERVIEW;
-  tip.style.display = "none";
-  highlight(id ? neighbours(id) : new Set());
   const lane = id ? laneOf(n) : n.lane;
   panel.className = `l${lane}`;
   const sim = id && SIMS[id];
   const icon = `<svg width="64" height="64" viewBox="-34 -34 68 68"><g class="node l${lane}">${SHAPES[n.s]}</g></svg>`;
-  panel.innerHTML = `
+  panel.innerHTML = `${id ? crumb() : ""}
     <div class="ptitle">${icon}<h2>${esc(n.l)}</h2></div>
     <p class="what">${esc(n.what)}</p>
     ${sim ? (pinned === id ? `<div class="sim"></div>` : `<p class="pinhint">Bấm vào nút này trên sơ đồ để ghim panel và thử tính.</p>`) : ""}
@@ -390,30 +413,14 @@ function show(id) {
   if (sim && pinned === id) sim(panel.querySelector(".sim"));
 }
 
-const flowIds = (key) => new Set(N.filter((n) => n.f.includes(key)).map((n) => n.id));
-
-// Trả sơ đồ về trạng thái đang ghim mà không vẽ lại panel, để phần thử tính giữ nguyên.
-function settle() {
-  if (flowPinned) highlight(flowIds(flowPinned));
-  else if (pinned) highlight(neighbours(pinned));
-  else show(null);
-}
-
-function pinFlow(key) {
-  flowPinned = key;
-  for (const c of document.querySelectorAll(".chip")) c.classList.toggle("on", c.dataset.k === key);
-  if (!key) return;
-  pinned = null;
-  for (const g of map.querySelectorAll(".node")) g.classList.remove("pin");
+function showFlow(key) {
   const f = FLOWS[key];
-  highlight(flowIds(key));
-  tip.style.display = "none";
   panel.className = `l${f.lane}`;
   panel.innerHTML = `
     <div class="ptitle"><svg width="64" height="64" viewBox="-34 -34 68 68"><g class="node l${f.lane}">${SHAPES.flow}</g></svg><h2>${esc(f.l)}</h2></div>
     <p class="what">${esc(f.what)}</p>
     <h3>Các bước</h3><ol class="flowsteps">${f.steps.map((id) => `<li><button class="step" data-go="${id}">${esc(byId[id].l)}</button></li>`).join("")}</ol>
-    <p class="hint">Quy trình BPMN: <span class="mono">${f.bpmn}</span>. Bấm một bước để xem chi tiết; bấm lại nút luồng hoặc chỗ trống để thoát.</p>`;
+    <p class="hint">Quy trình BPMN: <span class="mono">${f.bpmn}</span>. Bấm một bước hoặc một nút trên sơ đồ để xem chi tiết mà vẫn giữ luồng; bấm lại nút luồng để thoát.</p>`;
 }
 
 function drawFlows() {
@@ -425,7 +432,7 @@ function drawFlows() {
     chip.textContent = f.l;
     chip.addEventListener("mouseenter", () => highlight(flowIds(key)));
     chip.addEventListener("mouseleave", settle);
-    chip.addEventListener("click", () => { if (flowPinned === key) { pinFlow(null); show(pinned); } else pinFlow(key); });
+    chip.addEventListener("click", () => { flowPinned = flowPinned === key ? null : key; pinned = null; render(); });
     box.append(chip);
   }
 }
@@ -653,12 +660,16 @@ panel.addEventListener("mouseover", (e) => {
   tip.style.left = `${Math.max(8, Math.min(r.left - w / 2, innerWidth - w - 8))}px`;
   tip.style.top = `${r.bottom + h + 14 > innerHeight ? r.top - h - 8 : r.bottom + 8}px`;
 });
-panel.addEventListener("click", (e) => { const go = e.target.closest("[data-go]"); if (go) pin(go.dataset.go); });
+panel.addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]");
+  if (go) { pinned = go.dataset.go; render(); }
+  if (e.target.closest("[data-back]")) { pinned = null; render(); }
+});
 panel.addEventListener("mouseout", (e) => { if (e.target.closest(".info")) tip.style.display = "none"; });
 
 drawMap();
 drawFlows();
-show(null);
+render();
 </script>
 </body>
 </html>
