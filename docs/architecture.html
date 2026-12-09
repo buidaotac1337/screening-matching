@@ -33,7 +33,9 @@ h1 { font: 600 17px/24px var(--sans); margin: 0; }
 .pop button { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: none; border-radius: 8px; padding: 6px 8px; font: 500 14px/20px var(--sans); color: var(--ink); cursor: pointer; text-align: left; }
 .pop button:hover, .pop button.on { background: var(--bg); }
 .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-ol.flowsteps { padding-left: 22px; margin: 0; } ol.flowsteps li { margin: 4px 0; color: var(--muted); }
+ol.flowsteps { list-style: none; padding-left: 0; margin: 0; } ol.flowsteps li { margin: 4px 0; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.flowsteps .num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; background: var(--c); color: #fff; font: 700 11px var(--sans); }
+.flowsteps.br .num { background: #fff; border: 1.5px solid var(--c); color: var(--c); }
 .step { font: 500 14px/20px var(--sans); color: var(--ink); background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; cursor: pointer; }
 .step:hover { border-color: var(--line); background: var(--card); }
 .crumb { font: 500 13px/18px var(--sans); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-bottom: 14px; cursor: pointer; }
@@ -50,6 +52,13 @@ aside { border-left: 1px solid var(--line); background: var(--card); padding: 24
 .edge { stroke-linejoin: miter; fill: none; stroke: var(--edge); stroke-width: 1.2; transition: stroke 120ms linear, opacity 120ms linear; }
 .edge.dash { stroke-dasharray: 4 4; }
 .edge.hot { stroke: var(--ink); }
+.edge.route { stroke: var(--ink); stroke-width: 1.8; }
+.route { pointer-events: none; }
+.route .dot { fill: var(--c); stroke: #fff; stroke-width: 1; }
+.route .badge circle { fill: var(--c); stroke: #fff; stroke-width: 1.5; }
+.route .badge text { fill: #fff; font: 700 10px var(--sans); text-anchor: middle; dominant-baseline: central; }
+.route .badge.br circle { fill: #fff; stroke: var(--c); }
+.route .badge.br text { fill: var(--c); }
 .node { cursor: pointer; transition: opacity 120ms linear; }
 .node .shape { fill: var(--card); stroke: var(--c); stroke-width: 1; transition: fill 120ms linear; }
 .node .ink { fill: none; stroke: var(--c); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
@@ -310,10 +319,11 @@ const FLOWS = {
     steps: ["cv", "parse", "queue", "slm", "validate", "norm", "vault", "db", "n1", "cache"] },
   "1n": { l: "1–N · JD mới", lane: 1, bpmn: "jd_screening",
     what: "Một JD mới hoặc vừa sửa: T2 chấm ngay mọi CV đã đọc trong khoảng thời gian gần đây và shortlist có liền. Song song, T1 tìm CV cũ chưa đọc; các CV này được đọc rồi chấm qua N–1, nên shortlist bổ sung dần.",
-    steps: ["jd", "t0", "t2", "cache", "api", "ui", "rec"], branch: ["t1", "lazy", "queue", "slm", "n1"] },
+    steps: ["jd", "t0", "t2", "cache", "api", "ui", "rec"],
+    branch: ["t1", "lazy", "queue", "slm", "validate", "norm", "vault", "db", "n1"], branchFrom: "t0", branchTo: "cache" },
   mn: { l: "M–N · phân bổ", lane: 2, bpmn: "batch_assignment",
     what: "Mỗi ngày, timer trong quy trình BPMN chạy phân bổ trên bảng điểm tính sẵn và tạo việc duyệt. Recruiter xem kết quả trên giao diện rồi duyệt.",
-    steps: ["bpmn", "cache", "mn", "api", "ui", "rec"] },
+    steps: ["bpmn", "cache", "mn", "api", "ui", "rec"], links: [["bpmn", "mn"]] },
 };
 
 const OVERVIEW = {
@@ -330,6 +340,7 @@ const tip = document.getElementById("tip");
 const byId = Object.fromEntries(N.map((n) => [n.id, n]));
 const laneOf = (n) => n.cross ? 3 : LANES.findIndex((l) => n.y >= l.y && n.y < l.y + l.h);
 let pinned = null, flowPinned = null;
+let routeLayer = null, routeKey = null;
 
 function el(tag, attrs, parent) {
   const node = document.createElementNS(NS, tag);
@@ -374,6 +385,7 @@ function drawMap() {
     g.addEventListener("focus", () => { if (!pinned) render(n.id); });
     g.addEventListener("click", () => { pinned = pinned === n.id ? null : n.id; render(); });
   }
+  routeLayer = el("g", { class: "route" }, map);
   // Bấm chỗ trống: lần đầu bỏ ghim nút, lần sau mới thoát luồng.
   map.addEventListener("click", (e) => {
     if (e.target.closest(".node")) return;
@@ -403,6 +415,50 @@ function neighbours(id) {
   return ids;
 }
 
+// Thứ tự một luồng: số bước của từng nút (nhánh rẽ đánh 2a, 2b… theo bước nó rẽ ra) và các cạnh
+// luồng đi qua, theo đúng chiều mũi tên.
+function flowRoute(key) {
+  const f = FLOWS[key];
+  const labels = new Map(f.steps.map((id, i) => [id, String(i + 1)]));
+  const seqs = [f.steps];
+  if (f.branch) {
+    const base = labels.get(f.branchFrom);
+    f.branch.forEach((id, i) => labels.set(id, base + "abcdefghijklmnopqrstuvwxyz"[i]));
+    seqs.push([f.branchFrom, ...f.branch, f.branchTo]);
+  }
+  const pairs = [...(f.links || [])];
+  for (const seq of seqs) for (let i = 1; i < seq.length; i++) pairs.push([seq[i - 1], seq[i]]);
+  const edges = pairs.map(([a, b]) => map.querySelector(`.edge[data-a="${a}"][data-b="${b}"]`)).filter(Boolean);
+  return { labels, edges };
+}
+
+// Vẽ số bước lên nút và cho một chấm chạy dọc mỗi cạnh của luồng. Chỉ vẽ lại khi đổi luồng, để
+// rê chuột qua các nút không làm chấm chạy lại từ đầu.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DOT_SPEED = 110;
+function drawRoute(key) {
+  if (key === routeKey) return;
+  routeKey = key;
+  routeLayer.replaceChildren();
+  for (const p of map.querySelectorAll(".edge.route")) p.classList.remove("route");
+  if (!key) return;
+  const { labels, edges } = flowRoute(key);
+  const g = el("g", { class: `l${FLOWS[key].lane}` }, routeLayer);
+  for (const p of edges) {
+    p.classList.add("route");
+    if (reduceMotion) continue;
+    const dur = Math.max(p.getTotalLength() / DOT_SPEED, 0.8).toFixed(2);
+    const dot = el("circle", { r: 4, class: "dot" }, g);
+    el("animateMotion", { dur: `${dur}s`, repeatCount: "indefinite", path: p.getAttribute("d") }, dot);
+  }
+  for (const [id, label] of labels) {
+    const n = byId[id];
+    const b = el("g", { class: `badge${/[a-z]/.test(label) ? " br" : ""}`, transform: `translate(${n.x + 27} ${n.y - 27})` }, g);
+    el("circle", { r: label.length > 1 ? 10.5 : 9 }, b);
+    el("text", {}, b).textContent = label;
+  }
+}
+
 const flowIds = (key) => new Set(N.filter((n) => n.f.includes(key)).map((n) => n.id));
 
 // Phần tô sáng: luồng đang ghim (cộng nút đang xem), nếu không thì nút đang xem và hàng xóm của nó.
@@ -420,6 +476,7 @@ function render(hoverId = null) {
   for (const c of document.querySelectorAll(".chip[data-k]")) c.classList.toggle("on", c.dataset.k === flowPinned);
   for (const b of document.querySelectorAll("#cross .pop button")) b.classList.toggle("on", b.dataset.id === pinned);
   highlight(lit(id));
+  drawRoute(flowPinned);
   tip.style.display = "none";
   if (!id && flowPinned) showFlow(flowPinned);
   else showNode(id);
@@ -428,6 +485,7 @@ function render(hoverId = null) {
 // Trả phần tô sáng về trạng thái ghim mà không vẽ lại panel, để phần thử tính giữ nguyên.
 function settle() {
   highlight(lit(pinned));
+  drawRoute(flowPinned);
 }
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -454,15 +512,16 @@ function showNode(id) {
 // Công thức là chuỗi tĩnh viết trong file này (có <b>, <sup>), nên chèn thẳng; phần giải thích vẫn escape.
 const formulaBox = (f) => `<div class="formula"><div class="eq">${f.eq}</div><dl>${f.parts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`;
 
-const steps = (ids) => `<ol class="flowsteps">${ids.map((id) => `<li><button class="step" data-go="${id}">${esc(byId[id].l)}</button></li>`).join("")}</ol>`;
+const steps = (ids, labels, cls = "") => `<ol class="flowsteps ${cls}">${ids.map((id) => `<li><span class="num">${labels.get(id)}</span><button class="step" data-go="${id}">${esc(byId[id].l)}</button></li>`).join("")}</ol>`;
 
 function showFlow(key) {
   const f = FLOWS[key];
+  const { labels } = flowRoute(key);
   panel.className = `l${f.lane}`;
   panel.innerHTML = `
     <div class="ptitle"><svg width="64" height="64" viewBox="-34 -34 68 68"><g class="node l${f.lane}">${SHAPES.flow}</g></svg><h2>${esc(f.l)}</h2></div>
     <p class="what">${esc(f.what)}</p>
-    <h3>Các bước</h3>${steps(f.steps)}${f.branch ? `<h3>Song song: đọc bổ sung CV cũ</h3>${steps(f.branch)}` : ""}
+    <h3>Các bước</h3>${steps(f.steps, labels)}${f.branch ? `<h3>Song song: đọc bổ sung CV cũ</h3><p class="hint">Rẽ ra từ bước ${labels.get(f.branchFrom)}, nhập lại ở bước ${labels.get(f.branchTo)}.</p>${steps(f.branch, labels, "br")}` : ""}
     <p class="hint">Quy trình BPMN: <span class="mono">${f.bpmn}</span>. Bấm một bước hoặc một nút trên sơ đồ để xem chi tiết mà vẫn giữ luồng; bấm lại nút luồng để thoát.</p>`;
 }
 
@@ -487,7 +546,7 @@ function drawFlows() {
     chip.className = "chip";
     chip.dataset.k = key;
     chip.textContent = f.l;
-    chip.addEventListener("mouseenter", () => highlight(flowIds(key)));
+    chip.addEventListener("mouseenter", () => { highlight(flowIds(key)); drawRoute(key); });
     chip.addEventListener("mouseleave", settle);
     chip.addEventListener("click", () => { flowPinned = flowPinned === key ? null : key; pinned = null; render(); });
     box.append(chip);
