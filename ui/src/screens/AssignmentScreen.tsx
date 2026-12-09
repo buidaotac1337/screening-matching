@@ -106,7 +106,7 @@ export function AssignmentScreen(): ReactNode {
             <option key={name}>{name}</option>
           ))}
         </select>
-        <button type="button" disabled={busy} onClick={() => run([solver])}>
+        <button type="button" className="primary" disabled={busy} onClick={() => run([solver])}>
           Giải
         </button>
         <button type="button" disabled={busy} onClick={() => run(SOLVERS)}>

@@ -1,0 +1,98 @@
+/*
+ * Token của hệ thiết kế "Ngọc" v1 (Material 3 phẳng, tối), chép từ tokens.json của hệ thiết kế.
+ * Đây là nơi duy nhất khai báo màu, chữ, khoảng cách trong UI; nơi khác chỉ đọc var(--…).
+ */
+
+:root {
+  color-scheme: dark;
+  --surface: #0f1414;
+  --surface-container-lowest: #08100e;
+  --surface-container-low: #181c1c;
+  --surface-container: #1c2120;
+  --surface-container-high: #262b2a;
+  --surface-container-highest: #303635;
+  --surface-bright: #353a39;
+  --on-surface: #dfe3e3;
+  --on-surface-variant: #bacac7;
+  --outline: #859491;
+  --outline-variant: #3c4947;
+  --primary: #78d8ba;
+  --on-primary: #02382a;
+  --primary-container: #02513f;
+  --on-primary-container: #bbeddb;
+  --secondary: #afcdc8;
+  --on-secondary: #1b3531;
+  --secondary-container: #314c48;
+  --on-secondary-container: #d5e6e3;
+  --tertiary: #f4bd6a;
+  --on-tertiary: #422c01;
+  --tertiary-container: #604100;
+  --on-tertiary-container: #ffddb2;
+  --error: #ffb4aa;
+  --on-error: #68010b;
+  --error-container: #8e121a;
+  --on-error-container: #ffdad5;
+  --status-running: #83cfff;
+  --status-running-container: #014c6a;
+  --on-status-running-container: #c6e7ff;
+  --status-dead: #feb0d0;
+  --status-dead-container: #7e2251;
+  --on-status-dead-container: #ffd8e7;
+  --inverse-surface: #dfe3e3;
+  --inverse-on-surface: #2c3131;
+  --inverse-primary: #036b54;
+  --focus-ring: var(--primary);
+  --scrim: #000000a3;
+  --viz-1: #78d8ba;
+  --viz-2: #60b4e4;
+  --viz-3: #d6a251;
+  --viz-4: #f18cb8;
+  --viz-5: #7a9692;
+
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --display-small: 600 36px / 44px var(--font-sans);
+  --display-small-tracking: -0.5px;
+  --headline-medium: 600 28px / 36px var(--font-sans);
+  --headline-small: 600 24px / 32px var(--font-sans);
+  --title-large: 500 22px / 30px var(--font-sans);
+  --title-medium: 600 16px / 24px var(--font-sans);
+  --title-small: 600 14px / 20px var(--font-sans);
+  --body-large: 400 16px / 26px var(--font-sans);
+  --body-medium: 400 14px / 22px var(--font-sans);
+  --body-small: 400 12px / 18px var(--font-sans);
+  --label-large: 600 14px / 20px var(--font-sans);
+  --label-large-tracking: 0.1px;
+  --label-medium: 600 12px / 16px var(--font-sans);
+  --label-medium-tracking: 0.2px;
+  --label-small: 600 11px / 16px var(--font-sans);
+  --label-small-tracking: 0.4px;
+  --data-large: 500 22px / 28px var(--font-mono);
+  --data-medium: 400 13px / 20px var(--font-mono);
+  --data-small: 400 12px / 16px var(--font-mono);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+  --state-hover: 0.08;
+  --state-focus: 0.12;
+  --state-pressed: 0.12;
+  --disabled-content: 0.38;
+  --disabled-container: 0.12;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --row-height: 48px;
+  --rail-width: 88px;
+  --icon-md: 20px;
+}

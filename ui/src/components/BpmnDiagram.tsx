@@ -5,6 +5,7 @@ import "bpmn-js/dist/assets/bpmn-js.css";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { drawableCounts } from "../lib/overlays";
+import { bpmnColors } from "../theme/palette";
 
 interface Overlays {
   add(
@@ -77,7 +78,7 @@ export function BpmnDiagram(props: {
     if (!host.current) {
       return;
     }
-    const instance = new NavigatedViewer({ container: host.current });
+    const instance = new NavigatedViewer({ container: host.current, bpmnRenderer: bpmnColors() });
     viewer.current = instance;
     imported.current = false;
     let alive = true;

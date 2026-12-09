@@ -3,6 +3,19 @@
 import type { EChartsOption } from "echarts";
 import * as echarts from "echarts";
 import { type ReactNode, useEffect, useRef } from "react";
+import { chartTheme } from "../theme/palette";
+
+const THEME = "ngoc";
+let registered = false;
+
+/** Đăng ký theme một lần, lúc biểu đồ đầu tiên mount (khi đó CSS token đã nạp). */
+function ensureTheme(): string {
+  if (!registered) {
+    echarts.registerTheme(THEME, chartTheme());
+    registered = true;
+  }
+  return THEME;
+}
 
 /**
  * Biểu đồ ECharts.
@@ -16,7 +29,7 @@ export function EChart(props: { option: EChartsOption; height?: number }): React
     if (!ref.current) {
       return;
     }
-    const instance = echarts.init(ref.current);
+    const instance = echarts.init(ref.current, ensureTheme());
     chart.current = instance;
     const observer = new ResizeObserver(() => instance.resize());
     observer.observe(ref.current);

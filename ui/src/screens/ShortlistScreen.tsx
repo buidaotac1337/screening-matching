@@ -11,7 +11,7 @@ import { useJson } from "../lib/useJson";
 function funnelOption(profile: FunnelProfile): EChartsOption {
   return {
     tooltip: { trigger: "axis" },
-    grid: { left: 140, right: 60, top: 10, bottom: 20 },
+    grid: { left: 140, right: 120, top: 10, bottom: 20 },
     xAxis: { type: "log", name: "CV" },
     yAxis: {
       type: "category",

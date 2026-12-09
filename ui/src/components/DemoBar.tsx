@@ -47,7 +47,12 @@ export function DemoBar(): ReactNode {
         kịch bản {s?.actions_applied ?? 0}/{s?.actions_total ?? 0}
       </span>
       {!s?.started ? (
-        <button type="button" disabled={busy} onClick={() => act("/demo/scenario")}>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={() => act("/demo/scenario")}
+        >
           ▶ Chạy "Một ngày làm việc"
         </button>
       ) : (
