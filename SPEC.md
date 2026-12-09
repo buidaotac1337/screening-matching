@@ -20,7 +20,7 @@ Ký hiệu: **[GIẢ ĐỊNH]** là số liệu nghe từ phía khách, chưa x�
 5. **Benchmark dạng ablation:** bật/tắt từng thứ (grammar, prefix cache, prompt) thay vì so 3 cấu hình gộp.
 6. **Môi trường:** Windows + AMD RX 9060 XT 16GB, nên chỉ dùng llama.cpp (Vulkan) và bỏ vLLM.
 7. **Model:** so sánh nhiều model (bake-off) thay vì pin cứng Qwen2.5-3B.
-8. **Chuẩn hóa kỹ năng** là một bước riêng, chạy tất định, không ép bằng enum lớn trong GBNF.
+8. **Chuẩn hóa kỹ năng** là một bước riêng, chạy tất định, không ép bằng enum lớn trong grammar.
 9. **Tái lập:** cache key riêng cho từng bước, manifest đầy đủ, hai chế độ chạy là audit và throughput.
 10. **Không có Flowable:** dựng **BPMN simulator** theo hợp đồng External Worker và kèm file `.bpmn20.xml` mẫu.
 11. **Quyền riêng tư và công bằng:** chỉ dùng dữ liệu tổng hợp. Tách scoring view khỏi identity vault. Tuổi chỉ hiển thị, không chấm. Có bộ kiểm thử thiên lệch.
@@ -90,7 +90,7 @@ Các ngưỡng đạt/không đạt về độ chính xác sẽ chốt **sau khi
 ```mermaid
 flowchart LR
     subgraph ING[Ingestion]
-        P[parse PDF/DOCX] --> X[SLM extract<br/>llama.cpp + JSON schema/GBNF]
+        P[parse PDF/DOCX] --> X[SLM extract<br/>llama.cpp + grammar từ JSON schema]
         X --> V[validate] --> N[normalize skills]
     end
     subgraph MAT[Matching]
@@ -510,7 +510,7 @@ Backfill chỉ chiếm slot khi hai hàng đợi trên rỗng. Số job đang ch
             "tokenizer_sha256": "<hash>", "chat_template_sha256": "<hash>", "thinking": false},
   "sampling": {"temperature": 0, "top_p": 1, "top_k": 0, "seed": 42, "max_tokens": 0},
   "prompt": {"version": "v1.0", "sha256": "<hash>"},
-  "schema": {"ir_schema_sha256": "<hash>", "gbnf_sha256": "<hash>", "llguidance": false},
+  "schema": {"ir_schema_sha256": "<hash>", "grammar": "llama-server json_schema", "llguidance": false},
   "normalization": {"alias_sha256": "<hash>", "skills_master_sha256": "<hash>",
                     "embedding_model": "<id>", "embedding_sha256": "<hash>", "threshold": 0.0},
   "matching": {"weights_sha256": "<hash>", "matcher_git_sha": "<sha>", "matching_toml_sha256": "<hash>"},

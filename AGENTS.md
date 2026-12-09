@@ -44,7 +44,7 @@ Các task được định nghĩa ở một nơi duy nhất: `[tool.poe.tasks]` 
    giới hạn thì tách module theo trách nhiệm, không nén code cho vừa.
 2. **SSOT:** mỗi hằng số, ngưỡng, schema, đường dẫn hay cấu hình chỉ khai báo ở một nơi
    (`configs/` hoặc một module hằng số); nơi khác đọc từ đó. Schema IR gốc là `configs/ir_schema.json`;
-   GBNF được sinh ra từ nó.
+   llama-server tự dựng grammar từ schema này (trường `json_schema`), repo không giữ file GBNF.
 3. **DRY:** logic lặp lại lần thứ hai thì tách hàm dùng chung. Không copy-paste giữa các module.
 4. **SOLID:**
    - Mỗi module, class, hàm có một trách nhiệm.
