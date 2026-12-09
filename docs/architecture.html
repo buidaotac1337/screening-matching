@@ -218,7 +218,21 @@ const N = [
     what: "Một file cơ sở dữ liệu chứa tất cả: text CV để tìm kiếm, kết quả model đọc CV, danh tính tách riêng, điểm tính sẵn, nhật ký. T0, T1, T2 và N–1 đều đọc từ đây.",
     tech: [["WAL", "Chế độ ghi cho phép nhiều tiến trình cùng đọc trong lúc một tiến trình đang ghi."], ["FTS5", "Bộ tìm kiếm toàn văn có sẵn trong SQLite."], ["Migration đánh số", "Mỗi thay đổi cấu trúc bảng là một file .sql theo thứ tự, dựng lại được từ đầu."], "Kết nối chỉ đọc cho API"],
     why: ["PoC chạy trên một máy, không cần dựng máy chủ cơ sở dữ liệu.", "Chép một file là có bản sao để thử."],
-    alt: ["Postgres: thêm việc vận hành mà PoC chưa cần."] },
+    alt: ["Postgres: thêm việc vận hành mà PoC chưa cần."],
+    sidecar: {
+      title: "Khi khách đã có DB CV",
+      eq: "DB gốc giữ hồ sơ, text, danh tính và việc tìm kiếm. DB này chỉ để chấm, khóa bằng chính <b>cv_id</b> và <b>jd_id</b> của DB gốc, và được backfill dần từ CV mới về cũ.",
+      parts: [
+        ["cv_source", "cv_id, submitted_at, source_hash, synced_at. Nối với DB gốc; hash đổi thì trích xuất lại."],
+        ["ir_scoring", "cv_id, ir_json, extract_key, norm_key. Đầu vào duy nhất của T2, không có PII."],
+        ["jd_requirements", "jd_id, req_json, cap, status, jd_key."],
+        ["match_topk", "jd_id, cv_id, score, components_json, match_key. Điểm tính sẵn."],
+        ["extract_queue", "cv_id, reason (new · lazy · backfill), priority, status. Một hàng đợi cho cả ba nguồn."],
+        ["sync_cursor", "Vị trí backfill, để dừng rồi chạy tiếp."],
+        ["thêm khi cần", "assignments cho M–N, extraction_runs để tái lập, audit_log, review_decisions."],
+        ["không cần", "documents, doc_text, doc_fts, identity_vault: DB gốc đã giữ file, text, tìm kiếm và danh tính."],
+        ["CV bị xóa", "Xóa dòng cv_source ở đây; IR, điểm và hàng đợi của CV đó tự bị xóa theo."],
+      ] } },
 
   { id: "jd", x: 70, y: 527, s: "case", l: "JD mở / sửa", sub: "có cấu trúc", f: ["1n"],
     what: "Tin tuyển dụng ghi rõ từng mục: kỹ năng bắt buộc, kỹ năng cộng điểm, số năm, cấp bậc, địa điểm, số người cần.",
@@ -503,6 +517,7 @@ function showNode(id) {
     <div class="ptitle">${icon}<h2>${esc(n.l)}</h2></div>
     <p class="what">${esc(n.what)}</p>
     ${n.formula ? formulaBox(n.formula) : ""}
+    ${n.sidecar ? `<h3>${esc(n.sidecar.title)}</h3>${formulaBox(n.sidecar)}` : ""}
     ${sim ? (pinned === id ? `<div class="sim"></div>` : `<p class="pinhint">Bấm vào nút này trên sơ đồ để ghim panel và thử tính.</p>`) : ""}
     ${list("Kỹ thuật", n.tech, "tech")}${list("Vì sao chọn", n.why)}${list("Không chọn", n.alt, "alt")}
     ${id ? "" : `<p class="hint">Rê chuột vào một nút để xem nó làm gì. Bấm vào nút để ghim; các khối chấm điểm, chuẩn hóa, tìm từ khóa, phân bổ và cache có phần thử tính. Bấm chỗ trống để quay lại đây.</p>`}`;
