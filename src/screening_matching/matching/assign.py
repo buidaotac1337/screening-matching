@@ -161,6 +161,9 @@ def solve_cp_sat(problem: Problem, scale: int, time_limit_s: float, workers: int
     solver.parameters.max_time_in_seconds = time_limit_s
     solver.parameters.num_search_workers = workers
     status = solver.solve(model)
+    if status == cp_model.INFEASIBLE and problem.min_per_jd:
+        msg = "CP-SAT: không đủ ứng viên để mọi JD đạt min_per_jd; hãy hạ mức tối thiểu"
+        raise RuntimeError(msg)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         msg = f"CP-SAT không tìm được lời giải (trạng thái {solver.status_name(status)})"
         raise RuntimeError(msg)

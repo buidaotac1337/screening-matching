@@ -38,5 +38,8 @@ max_jobs_per_cv = 1
 min_score = 0.3
 # Điểm thực được nhân hệ số này rồi làm tròn thành số nguyên cho min-cost flow.
 score_scale = 10000
+# Ràng buộc phụ: mỗi JD nhận ít nhất ngần này người (không vượt cap_j và số ứng viên có cạnh tới
+# JD đó). 0 = tắt. Chỉ CP-SAT giải được; khi bật, đợt M–N mặc định chạy CP-SAT.
+min_per_jd = 0
 # Giới hạn thời gian CP-SAT (giây).
 cp_sat_time_limit_s = 30.0

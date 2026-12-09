@@ -400,7 +400,11 @@ Mọi điểm phải lưu thêm **điểm thành phần** và **evidence** (đo�
 - **Mục tiêu mặc định:** tối đa tổng điểm, với ràng buộc mỗi JD nhận ≤ `cap_j` người và mỗi ứng viên nhận ≤ `max_jobs_per_cv` vị trí (mặc định 1). Có thể cấu hình ngưỡng điểm tối thiểu.
 - **Solver chính:** OR-Tools `SimpleMinCostFlow` trên đồ thị thưa lấy từ `match_topk`. Điểm số được đổi sang số nguyên.
 - **Kiểm chứng:** SciPy `linear_sum_assignment`, mỗi JD được nhân thành `cap_j` cột. Chạy ở quy mô nhỏ để đối chiếu kết quả.
-- **Có ràng buộc phụ** (quota, cơ cấu đội): dùng CP-SAT với time limit.
+- **Có ràng buộc phụ** (quota, cơ cấu đội): dùng CP-SAT với time limit. Ràng buộc phụ đã nối là
+  `min_per_jd`: mỗi JD nhận ít nhất ngần ấy người (`configs/matching.toml`, 0 = tắt). Mức này bị
+  kẹp theo `cap_j` và số ứng viên có cạnh tới JD, để một JD ít ứng viên không làm cả đợt vô nghiệm.
+  Khi bật, đợt M–N mặc định chạy CP-SAT; chọn min-cost flow hoặc LSA thì bị từ chối (API trả 400),
+  vì hai solver này sẽ lặng lẽ bỏ qua ràng buộc. Ràng buộc buộc đổi một phần tổng điểm lấy độ phủ JD.
 - **Metaheuristic** chỉ dùng khi CP-SAT hết giờ, và luôn kèm **gap%** so với cận trên LP.
 - Tùy chọn: stable matching có capacity, khi có thứ tự ưu tiên của ứng viên.
 
@@ -449,7 +453,7 @@ Quy tắc invalidation:
 
 `/cvs/{id}/trace` che danh tính (tên, email, số điện thoại, địa chỉ, năm sinh lấy từ `identity_vault`) trong text sau parse và output thô của model (`api/redact.py`).
 
-`POST /assignments` nhận thêm `cap`, `max_jobs_per_cv`, `min_score` để ghi đè cấu hình (thanh trượt màn 4).
+`POST /assignments` nhận thêm `cap`, `max_jobs_per_cv`, `min_score`, `min_per_jd` để ghi đè cấu hình (thanh trượt màn 4). Bỏ trống `solver` thì dùng CP-SAT khi `min_per_jd > 0`, còn lại min-cost flow.
 
 Mỗi response trả header thời gian **truy vấn DB** và **tổng thời gian** riêng biệt. Để giữ p99 (điểm nghẽn B9): payload mặc định gọn (evidence chỉ trả khi có `?detail=1`), serialize bằng orjson, chạy nhiều worker uvicorn, mỗi worker một kết nối SQLite chỉ đọc. API **không trả trường danh tính**, trừ endpoint dành cho màn hình duyệt (mô phỏng quyền recruiter).
 
@@ -591,7 +595,7 @@ Phiên bản semconv ghim ở hằng số `SEMCONV_VERSION` và ghi vào từng 
 | 1 | **Luồng** | 3 process vẽ bằng bpmn-js. Mỗi node có overlay đếm job đang chạy/chờ/lỗi/dead-letter, node đang hoạt động được tô màu. Bấm node để xem danh sách instance, biến tham chiếu, số lần retry | Luồng BPMN thật, External Worker, retry, dead-letter |
 | 2 | **Theo dấu một CV** | Bốn cột: PDF/DOCX gốc → text sau parse → IR trích xuất (evidence tô sáng ngược lại trong text) → chuẩn hóa (`raw` → `canonical_id`). Bên dưới: điểm N–1 với từng JD kèm điểm thành phần. Bật **so với ground truth** để tô các trường sai | Trích xuất, chuẩn hóa, độ chính xác, khả năng giải thích |
 | 3 | **JD → ứng viên** | Biểu đồ phễu T0→T1→T2→T3 (số lượng và ms mỗi tầng), shortlist cập nhật dần khi job lazy xong (`pending_extractions`). **Công tắc danh tính**: mặc định chỉ thấy scoring view, mở để xem identity vault (mô phỏng quyền recruiter) | Phễu, lazy extraction, tách danh tính |
-| 4 | **Phân bổ M–N** | Thanh trượt `cap_j`, `max_jobs_per_cv`, ngưỡng điểm, chọn solver. Kết quả dạng Sankey CV→JD, tổng điểm, thời gian giải, so sánh giữa các solver | Giải chính xác, thời gian giải |
+| 4 | **Phân bổ M–N** | Thanh trượt `cap_j`, `max_jobs_per_cv`, ngưỡng điểm, tối thiểu mỗi JD (bật thì khóa solver về CP-SAT), chọn solver. Kết quả dạng Sankey CV→JD, tổng điểm, thời gian giải, so sánh giữa các solver | Giải chính xác, thời gian giải |
 | 5 | **Hộp việc recruiter** | Danh sách user task "duyệt shortlist" và "duyệt phân bổ". Duyệt, hoặc ghi đè kèm lý do (bắt buộc), là hoàn thành user task trong simulator. Ở chế độ demo, màn hình này thay cho recruiter mock | Human-in-the-loop, không auto-reject, audit |
 | 6 | **Vận hành** | Độ sâu 3 hàng đợi ưu tiên, CV/phút, tok/s, ETA backfill (§10.3), nhiệt độ/xung GPU, p95 API, độ cũ cache, kết quả bias test mới nhất, `manifest_hash` đang chạy | Điểm nghẽn và năng lực |
 

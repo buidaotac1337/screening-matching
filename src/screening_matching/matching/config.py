@@ -64,6 +64,7 @@ class AssignmentConfig:
         min_score: Ngưỡng điểm để cặp vào đồ thị.
         score_scale: Hệ số đổi điểm sang số nguyên.
         cp_sat_time_limit_s: Giới hạn thời gian CP-SAT.
+        min_per_jd: Số người tối thiểu mỗi JD (0 = tắt); chỉ CP-SAT giải được.
         cap_override: Sức chứa dùng cho mọi JD thay cho ``cap`` của JD (thanh trượt ở UI).
     """
 
@@ -71,6 +72,7 @@ class AssignmentConfig:
     min_score: float
     score_scale: int
     cp_sat_time_limit_s: float
+    min_per_jd: int = 0
     cap_override: int | None = None
 
 
@@ -171,6 +173,7 @@ def load_matching_config(configs: Path) -> MatchingConfig:
             min_score=get_float(assignment, "min_score"),
             score_scale=get_int(assignment, "score_scale"),
             cp_sat_time_limit_s=get_float(assignment, "cp_sat_time_limit_s"),
+            min_per_jd=get_int(assignment, "min_per_jd"),
         ),
         weights=load_weights(configs / "scoring_weights.toml"),
     )

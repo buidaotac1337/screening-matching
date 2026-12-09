@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from screening_matching.api.state import ApiState, state_of, timer_of
-from screening_matching.matching.batch import SOLVERS, run_batch
+from screening_matching.matching.batch import check_solver, default_solver, run_batch
 from screening_matching.matching.config import AssignmentConfig
 
 router = APIRouter()
@@ -26,18 +26,21 @@ class AssignmentRequest(BaseModel):
     """Thân ``POST /assignments``.
 
     Attributes:
-        solver: ``min_cost_flow`` (mặc định), ``lsa`` hoặc ``cp_sat``.
+        solver: ``min_cost_flow``, ``lsa`` hoặc ``cp_sat``; bỏ trống thì CP-SAT khi bật
+            ``min_per_jd``, còn lại min-cost flow.
         jd_ids: Chỉ các JD này (mặc định mọi JD đang mở).
         cap: Sức chứa cho mọi JD (mặc định ``cap`` của từng JD).
         max_jobs_per_cv: Ghi đè số vị trí tối đa mỗi ứng viên.
         min_score: Ghi đè ngưỡng điểm.
+        min_per_jd: Ghi đè số người tối thiểu mỗi JD (0 = tắt; chỉ CP-SAT).
     """
 
-    solver: str = "min_cost_flow"
+    solver: str | None = None
     jd_ids: list[str] | None = None
     cap: int | None = Field(None, ge=1, le=1000)
     max_jobs_per_cv: int | None = Field(None, ge=1, le=20)
     min_score: float | None = Field(None, ge=0.0, le=1.0)
+    min_per_jd: int | None = Field(None, ge=0, le=1000)
 
     def config(self, base: AssignmentConfig) -> AssignmentConfig:
         """Cấu hình M–N sau khi áp các giá trị ghi đè.
@@ -53,15 +56,16 @@ class AssignmentRequest(BaseModel):
             cap_override=self.cap,
             max_jobs_per_cv=self.max_jobs_per_cv or base.max_jobs_per_cv,
             min_score=base.min_score if self.min_score is None else self.min_score,
+            min_per_jd=base.min_per_jd if self.min_per_jd is None else self.min_per_jd,
         )
 
 
-def _run(job_id: str, state: ApiState, body: AssignmentRequest) -> None:
+def _run(job_id: str, state: ApiState, body: AssignmentRequest, solver: str) -> None:
     """Chạy một đợt và cập nhật trạng thái job."""
     try:
         with state.db.writer() as conn:
             config = body.config(state.env.config.assignment)
-            batch_id, solution = run_batch(conn, config, body.solver, body.jd_ids)
+            batch_id, solution = run_batch(conn, config, solver, body.jd_ids)
         update: dict[str, object] = {
             "status": "done",
             "batch_id": batch_id,
@@ -88,14 +92,19 @@ def create_assignment(request: Request, body: AssignmentRequest) -> dict[str, ob
         Mã job để hỏi kết quả.
 
     Raises:
-        HTTPException: 400 nếu solver không hợp lệ.
+        HTTPException: 400 nếu solver không hợp lệ hoặc không giải được ``min_per_jd``.
     """
-    if body.solver not in SOLVERS:
-        raise HTTPException(status_code=400, detail=f"solver phải thuộc {SOLVERS}")
+    state = state_of(request)
+    config = body.config(state.env.config.assignment)
+    solver = body.solver or default_solver(config)
+    try:
+        check_solver(config, solver)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     job_id = f"job-{uuid.uuid4().hex[:12]}"
     with _LOCK:
-        _JOBS[job_id] = {"job_id": job_id, "status": "running", "solver": body.solver}
-    _EXECUTOR.submit(_run, job_id, state_of(request), body)
+        _JOBS[job_id] = {"job_id": job_id, "status": "running", "solver": solver}
+    _EXECUTOR.submit(_run, job_id, state, body, solver)
     return {"batch_id": job_id, "status": "running"}
 
 

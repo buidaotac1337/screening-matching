@@ -100,6 +100,21 @@ def test_assignment_job_completes(client: TestClient) -> None:
     assert client.post("/assignments", json={"solver": "nope"}).status_code == 400
 
 
+def test_assignment_minimum_uses_cp_sat(client: TestClient) -> None:
+    """Có ``min_per_jd`` thì mặc định giải bằng CP-SAT; ép solver khác thì 400."""
+    body = {"min_per_jd": 1, "min_score": 0.0}
+    assert client.post("/assignments", json={**body, "solver": "lsa"}).status_code == 400
+    job = client.post("/assignments", json=body).json()
+    result: dict[str, object] = {}
+    for _ in range(400):
+        result = client.get(f"/assignments/{job['batch_id']}").json()
+        if result["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert result["status"] == "done"
+    assert result["solver"] == "cp_sat"
+
+
 def test_redact_hides_identity_values() -> None:
     """Tên, email, số điện thoại (khác cách viết) và năm sinh nguyên từ đều bị che."""
     text = "Nguyễn Văn A | Email: a@example.com | ĐT: 0901 234 567 | Năm sinh 1990, làm từ 2019"
