@@ -44,8 +44,9 @@ svg.map { width: 100%; min-width: 980px; height: auto; display: block; }
 aside { border-left: 1px solid var(--line); background: var(--card); padding: 24px 28px; overflow-y: auto; max-height: calc(100vh - 57px); position: sticky; top: 0; }
 @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } aside { border-left: none; border-top: 1px solid var(--line); max-height: none; position: static; } }
 
-.lane rect { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
-.lane text { fill: var(--c); font: 600 11px var(--sans); letter-spacing: .6px; text-transform: uppercase; }
+.lane .box { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
+.lane .pill { fill: var(--c); stroke: none; }
+.lane text { fill: #fff; font: 600 11px var(--sans); letter-spacing: .6px; text-transform: uppercase; dominant-baseline: central; text-anchor: end; }
 .edge { stroke-linejoin: miter; fill: none; stroke: var(--edge); stroke-width: 1.2; transition: stroke 120ms linear, opacity 120ms linear; }
 .edge.dash { stroke-dasharray: 4 4; }
 .edge.hot { stroke: var(--ink); }
@@ -335,8 +336,9 @@ function drawMap() {
   el("path", { d: "M0 0 L10 5 L0 10 Z", fill: "#aab3bf" }, marker);
   LANES.forEach((lane, i) => {
     const g = el("g", { class: `lane l${i}` }, map);
-    el("rect", { x: 8, y: lane.y, width: 1204, height: lane.h, rx: 12 }, g);
-    el("text", { x: 24, y: lane.y + 22 }, g).textContent = lane.label;
+    el("rect", { class: "box", x: 8, y: lane.y, width: 1204, height: lane.h, rx: 12 }, g);
+    el("rect", { class: "pill", rx: 11 }, g);
+    el("text", { x: 1194, y: lane.y + 26 }, g).textContent = lane.label;
   });
   for (const [from, to, style, d] of E) {
     let path = d;
@@ -361,6 +363,15 @@ function drawMap() {
     if (pinned) pinned = null; else flowPinned = null;
     render();
   });
+}
+
+// Nhãn làn nằm góc trên bên phải, trên một nền bo tròn ôm vừa chữ.
+function sizePills() {
+  for (const g of map.querySelectorAll(".lane")) {
+    const b = g.querySelector("text").getBBox();
+    const pill = g.querySelector(".pill");
+    for (const [k, v] of Object.entries({ x: b.x - 11, y: b.y - 5, width: b.width + 22, height: b.height + 10 })) pill.setAttribute(k, v);
+  }
 }
 
 function highlight(ids) {
@@ -696,6 +707,9 @@ drawMap();
 drawFlows();
 drawCross();
 render();
+sizePills();
+// Font web tải xong thì chữ đổi độ rộng, nên đo lại nền của nhãn làn.
+document.fonts.ready.then(sizePills);
 </script>
 </body>
 </html>
