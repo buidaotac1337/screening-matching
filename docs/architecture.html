@@ -47,6 +47,7 @@ aside { border-left: 1px solid var(--line); background: var(--card); padding: 24
 .node .tag { font: 600 9px var(--mono); text-anchor: middle; letter-spacing: .5px; }
 .tag.gpu { fill: #c2410c; } .tag.cpu { fill: #0f766e; }
 .node:hover .shape, .node.hot .shape { fill: var(--soft); }
+.node.pin .shape { stroke-width: 2.2; }
 svg.dim .node:not(.hot) { opacity: .3; }
 svg.dim .edge:not(.hot) { opacity: .2; }
 
@@ -64,6 +65,34 @@ li { margin: 6px 0; }
 .info { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border: 1px solid var(--edge); border-radius: 50%; font: 600 10px/1 var(--sans); color: var(--muted); cursor: help; vertical-align: 1px; }
 .info:hover { border-color: var(--ink); color: var(--ink); }
 .hint { color: var(--muted); font-size: 13px; margin-top: 28px; }
+.sim { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 18px 0 4px; background: var(--bg); }
+.sim h4 { margin: 0 0 6px; font: 600 14px/20px var(--sans); color: var(--c); }
+.sim .note { color: var(--muted); font-size: 13px; line-height: 20px; margin: 4px 0 8px; }
+.sim .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.sim .lbl { font: 500 12px/16px var(--sans); color: var(--muted); width: 104px; }
+.sim .lbl2 { font: 500 12px/16px var(--sans); color: var(--muted); margin: 10px 0 4px; }
+.sim input[type=range] { flex: 1; accent-color: var(--c); min-width: 100px; }
+.sim input[type=text] { width: 100%; font: 400 14px/20px var(--sans); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.sim select { font: 400 13px var(--sans); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.toggle { font: 400 13px/18px var(--sans); padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; }
+.toggle.on { background: var(--c); border-color: var(--c); color: #fff; }
+.why { color: var(--muted); font-size: 12px; line-height: 17px; }
+table.calc { width: 100%; border-collapse: collapse; font: 400 13px/18px var(--sans); margin-top: 12px; }
+table.calc td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+table.calc tr.head td { color: var(--muted); font-size: 12px; border-top: none; }
+table.calc tr.total td { font-weight: 600; border-top: 1px solid var(--ink); }
+td.num { font-family: var(--mono); font-size: 12px; text-align: right; white-space: nowrap; }
+.bar { height: 4px; margin-top: 4px; max-width: 160px; background: var(--line); border-radius: 3px; } .bar i { display: block; height: 100%; background: var(--c); border-radius: 3px; }
+table.grid td.num { text-align: center; }
+td.opt { background: var(--c); color: #fff; } td.greedy { box-shadow: inset 0 0 0 2px #c2410c; } td.off { color: var(--edge); text-decoration: line-through; }
+.legend2 { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 8px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; flex: none; } .sw.opt { background: var(--c); } .sw.greedy { box-shadow: inset 0 0 0 2px #c2410c; }
+ol.steps, ol.chain { padding-left: 20px; margin: 10px 0 0; } ol.steps li, ol.chain li { margin: 8px 0; }
+.sim code, .toks code { font: 400 12px/18px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); display: inline-block; margin: 2px 0; }
+code.hit { border-color: var(--c); color: var(--c); } code.bad { border-color: #c2410c; color: #c2410c; }
+.mono { font: 400 12px/18px var(--mono); }
+ol.chain li.dirty .mono { color: #c2410c; } ol.chain li.keep .mono { color: var(--c); }
+.pinhint { color: var(--muted); font-size: 13px; margin: 18px 0 0; }
 #tip { position: fixed; z-index: 10; max-width: 300px; padding: 10px 12px; background: var(--ink); color: #fff; border-radius: 8px; font: 400 13px/20px var(--sans); pointer-events: none; display: none; }
 </style>
 </head>
@@ -179,7 +208,7 @@ const N = [
     why: ["Đọc cả kho cũ mất nhiều ngày; recruiter không phải chờ.", "Chỉ tốn GPU cho CV có khả năng hợp."], alt: [] },
   { id: "t2", x: 440, y: 400, s: "funnel2", l: "T2 · Chấm điểm", sub: "heuristic", f: ["1n"], where: "src/screening_matching/matching/scoring.py",
     what: "Chấm mọi CV đã đọc bằng một công thức rõ ràng, và lưu điểm của từng phần để giải thích.",
-    tech: [["Ma trận thưa CV × kỹ năng", "Mỗi hàng là một CV, mỗi cột là một kỹ năng. Chấm cả kho chỉ bằng vài phép nhân ma trận."], ["Cổng must-have", "Thiếu kỹ năng bắt buộc thì điểm bằng 0."], "Cộng điểm nice-to-have, cấp bậc, địa điểm", ["Số năm có trần", "Đủ số năm yêu cầu thì thôi cộng. Thâm niên không được thưởng mãi, vì như thế là gián tiếp chấm theo tuổi."]],
+    tech: [["Ma trận thưa CV × kỹ năng", "Mỗi hàng là một CV, mỗi cột là một kỹ năng. Chấm cả kho chỉ bằng vài phép nhân ma trận."], ["Cổng must-have", "Mỗi kỹ năng bắt buộc bị thiếu làm điểm nhân 0,5. Có thể cấu hình để thiếu là về 0."], "Cộng điểm nice-to-have, cấp bậc, địa điểm", ["Số năm có trần", "Đủ số năm yêu cầu thì thôi cộng. Thâm niên không được thưởng mãi, vì như thế là gián tiếp chấm theo tuổi."]],
     why: ["Mỗi điểm tách được thành phần, nên recruiter thấy vì sao.", "Đủ nhanh để chấm lại toàn bộ mỗi khi đổi trọng số.", "Xếp hạng đúng hơn hẳn tìm từ khóa đơn thuần."],
     alt: ["Model embedding hoặc reranker: để giai đoạn sau, so với cách chấm này."] },
   { id: "cache", x: 590, y: 400, s: "db", l: "match_topk", sub: "điểm tính sẵn", f: ["1n", "n1", "mn"], where: "src/screening_matching/matching/topk.py",
@@ -254,7 +283,7 @@ const panel = document.getElementById("panel");
 const tip = document.getElementById("tip");
 const byId = Object.fromEntries(N.map((n) => [n.id, n]));
 const laneOf = (n) => LANES.findIndex((l) => n.y >= l.y && n.y < l.y + l.h);
-let current = null;
+let current = null, pinned = null;
 
 function el(tag, attrs, parent) {
   const node = document.createElementNS(NS, tag);
@@ -294,10 +323,18 @@ function drawMap() {
     g.innerHTML = SHAPES[n.s] + `<text class="label" y="50">${n.l}</text><text class="sub" y="65">${n.sub}</text>` +
       (n.tag ? `<text class="tag ${n.tag.toLowerCase()}" y="-36">${n.tag}</text>` : "");
     // Panel giữ nút vừa rê, để người đọc đưa chuột sang panel mà nội dung không mất.
-    g.addEventListener("mouseenter", () => show(n.id));
-    g.addEventListener("focus", () => show(n.id));
+    g.addEventListener("mouseenter", () => { if (!pinned) show(n.id); });
+    g.addEventListener("focus", () => { if (!pinned) show(n.id); });
+    g.addEventListener("click", () => pin(n.id));
   }
-  map.addEventListener("click", (e) => { if (!e.target.closest(".node")) show(null); });
+  map.addEventListener("click", (e) => { if (!e.target.closest(".node")) pin(null); });
+}
+
+// Bấm một nút để ghim panel: rê qua nút khác không đổi nội dung, nên dùng được phần mô phỏng.
+function pin(id) {
+  pinned = id;
+  for (const g of map.querySelectorAll(".node")) g.classList.toggle("pin", g.dataset.id === id);
+  show(id);
 }
 
 function highlight(ids) {
@@ -322,13 +359,17 @@ function show(id) {
   tip.style.display = "none";
   highlight(id ? neighbours(id) : new Set());
   const lane = id ? laneOf(n) : n.lane;
+  panel.className = `l${lane}`;
+  const sim = id && SIMS[id];
   const icon = `<svg width="64" height="64" viewBox="-34 -34 68 68"><g class="node l${lane}">${SHAPES[n.s]}</g></svg>`;
   panel.innerHTML = `
     <div class="ptitle">${icon}<h2>${esc(n.l)}</h2></div>
     <p class="where">${esc(n.where)}</p>
     <p class="what">${esc(n.what)}</p>
+    ${sim ? (pinned === id ? `<div class="sim"></div>` : `<p class="pinhint">Bấm vào nút này trên sơ đồ để ghim panel và thử tính.</p>`) : ""}
     ${list("Kỹ thuật", n.tech, "tech")}${list("Vì sao chọn", n.why)}${list("Không chọn", n.alt, "alt")}
-    ${id ? "" : `<p class="hint">Rê chuột vào một nút để xem nó làm gì. Bấm vào chỗ trống trên sơ đồ để quay lại đây.</p>`}`;
+    ${id ? "" : `<p class="hint">Rê chuột vào một nút để xem nó làm gì. Bấm vào nút để ghim; các khối chấm điểm, chuẩn hóa, tìm từ khóa, phân bổ và cache có phần thử tính. Bấm chỗ trống để quay lại đây.</p>`}`;
+  if (sim && pinned === id) sim(panel.querySelector(".sim"));
 }
 
 function drawFlows() {
@@ -339,10 +380,223 @@ function drawFlows() {
     chip.textContent = label;
     const ids = new Set(N.filter((n) => n.f.includes(key)).map((n) => n.id));
     chip.addEventListener("mouseenter", () => highlight(ids));
-    chip.addEventListener("mouseleave", () => show(current));
+    chip.addEventListener("mouseleave", () => show(pinned ?? current));
     box.append(chip);
   }
 }
+
+// Mô phỏng cho các khối logic. Công thức chép từ code (matching/scoring.py, skills/normalizer.py,
+// text/symbol_tokens.py, matching/assign.py, ingestion/keys.py); dữ liệu chỉ là ví dụ.
+const fmt = (v, d = 2) => v.toFixed(d).replace(".", ",");
+const plain = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+const toggles = (items, on) => items.map((s) => `<button class="toggle ${on.has(s) ? "on" : ""}" data-t="${esc(s)}">${esc(s)}</button>`).join("");
+const SIMS = {};
+
+SIMS.t2 = (box) => {
+  const W = { must: 0.4, nice: 0.2, years: 0.2, level: 0.15, loc: 0.05 };
+  const LEVELS = ["intern", "fresher", "junior", "middle", "senior", "lead", "manager"];
+  const jd = { must: ["Java", "Spring Boot", "SQL"], nice: ["Docker", "Kafka", "AWS"], years: 3, level: 3, loc: "Hà Nội" };
+  const cv = { skills: new Set(["Java", "Spring Boot", "Docker"]), years: 4, level: 2, loc: "Hà Nội" };
+  const draw = () => {
+    const mustHit = jd.must.filter((s) => cv.skills.has(s)).length;
+    const niceHit = jd.nice.filter((s) => cv.skills.has(s)).length;
+    const gap = Math.abs(cv.level - jd.level);
+    const rows = [
+      ["Kỹ năng bắt buộc", `có ${mustHit}/${jd.must.length}`, mustHit / jd.must.length, W.must],
+      ["Kỹ năng cộng điểm", `có ${niceHit}/${jd.nice.length}`, niceHit / jd.nice.length, W.nice],
+      ["Số năm", `${fmt(cv.years, 1)} / ${jd.years} năm, tối đa 1`, Math.min(cv.years / Math.max(jd.years, 0.5), 1), W.years],
+      ["Cấp bậc", gap ? `lệch ${gap} bậc` : "đúng cấp", Math.min(Math.max(1 - 0.5 * gap, 0), 1), W.level],
+      ["Địa điểm", cv.loc === jd.loc ? "trùng" : "khác", cv.loc === jd.loc ? 1 : 0, W.loc],
+    ];
+    const sum = rows.reduce((t, r) => t + r[2] * r[3], 0);
+    const missing = jd.must.length - mustHit, gate = 0.5 ** missing;
+    box.querySelector("table").innerHTML = `
+      <tr class="head"><td>Thành phần</td><td class="num">giá trị × trọng số</td></tr>
+      ${rows.map(([n, why, v, w]) => `<tr><td>${n} <span class="why">· ${why}</span><div class="bar"><i style="width:${v * 100}%"></i></div></td><td class="num">${fmt(v)} × ${fmt(w)} = ${fmt(v * w, 3)}</td></tr>`).join("")}
+      <tr><td>Cộng lại</td><td class="num">${fmt(sum, 3)}</td></tr>
+      <tr><td>Cổng must-have<div class="why">${missing ? `thiếu ${missing} kỹ năng → nhân 0,5<sup>${missing}</sup>` : "đủ kỹ năng bắt buộc"}</div></td><td class="num">× ${fmt(gate, 3)}</td></tr>
+      <tr class="total"><td>Điểm cuối</td><td class="num">${fmt(sum * gate, 3)}</td></tr>`;
+    box.querySelector("[data-o=years]").textContent = `${fmt(cv.years, 1)} năm`;
+  };
+  box.innerHTML = `<h4>Thử chấm một CV</h4>
+    <p class="note">JD: lập trình Java backend, cấp middle, cần 3 năm, làm ở Hà Nội. Đổi CV bên dưới để xem điểm thay đổi.</p>
+    <div class="row"><span class="lbl">Bắt buộc</span>${toggles(jd.must, cv.skills)}</div>
+    <div class="row"><span class="lbl">Cộng điểm</span>${toggles(jd.nice, cv.skills)}</div>
+    <div class="row"><span class="lbl">Số năm liên quan</span><input type="range" min="0" max="10" step="0.5" value="${cv.years}" data-k="years"><span data-o="years"></span></div>
+    <div class="row"><span class="lbl">Cấp bậc</span><select data-k="level">${LEVELS.map((l, i) => `<option value="${i}" ${i === cv.level ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    <div class="row"><span class="lbl">Nơi muốn làm</span><select data-k="loc">${["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"].map((l) => `<option>${l}</option>`).join("")}</select></div>
+    <table class="calc"></table>`;
+  box.addEventListener("click", (e) => {
+    const t = e.target.closest(".toggle");
+    if (!t) return;
+    cv.skills.has(t.dataset.t) ? cv.skills.delete(t.dataset.t) : cv.skills.add(t.dataset.t);
+    t.classList.toggle("on");
+    draw();
+  });
+  box.addEventListener("input", (e) => {
+    const k = e.target.dataset.k;
+    if (k) cv[k] = k === "loc" ? e.target.value : Number(e.target.value);
+    draw();
+  });
+  draw();
+};
+
+SIMS.norm = (box) => {
+  // Trích một phần bảng alias thật (configs/skills/skills_alias.csv), đủ cho các ví dụ.
+  const ALIAS = { "java": "java", "java core": "java", "react": "react", "reactjs": "react", "react.js": "react", "react js": "react",
+    "kubernetes": "kubernetes", "k8s": "kubernetes", "node.js": "nodejs", "nodejs": "nodejs", "node": "nodejs", "node js": "nodejs",
+    "postgresql": "postgresql", "postgres": "postgresql", "python": "python", "python3": "python", "golang": "go", "go": "go",
+    "spring boot": "spring_boot", "springboot": "spring_boot", "spring-boot": "spring_boot", "c#": "csharp", ".net core": "dotnet", ".net": "dotnet" };
+  const PREFIXES = ["lap trinh", "ky nang", "kinh nghiem", "su dung"];
+  const EDGE = " \t-–•*·,;:[]{}\"'";
+  const trim = (s, extra = "") => { let a = 0, b = s.length; while (a < b && EDGE.includes(s[a])) a++; while (b > a && (EDGE + extra).includes(s[b - 1])) b--; return s.slice(a, b); };
+  const clean = (raw) => {
+    let t = trim(raw.normalize("NFC").replace(/\s+/g, " "), ".").toLowerCase();
+    for (const p of PREFIXES) if (plain(t).startsWith(p + " ")) { t = trim(t.slice(p.length + 1)); break; }
+    return t;
+  };
+  const variants = (c) => {
+    const inside = [...c.matchAll(/\(([^)]*)\)?/g)].map((m) => m[1].trim());
+    const bases = [c, c.replace(/\(([^)]*)\)?/g, " ").replace(/\s+/g, " ").trim(), ...inside];
+    const out = [];
+    for (const b of bases) for (const it of [b, b.replace(/\s*v?\d+(\.\d+)*\+?$/, "").trim(), plain(b)]) {
+      out.push(it);
+      for (const suf of [".js", "js", " js"]) if (it.endsWith(suf) && it.length > suf.length) out.push(it.slice(0, -suf.length).trim());
+    }
+    return [...new Set(out.filter(Boolean))];
+  };
+  const EXAMPLES = ["Lập trình ReactJS", "K8s", "Python 3.11", "kinh nghiệm Node.js", "Postgres (AWS RDS)", "Vận hành cụm Kubernetes"];
+  box.innerHTML = `<h4>Thử chuẩn hóa một kỹ năng</h4>
+    <div class="row">${EXAMPLES.map((x) => `<button class="toggle" data-x="${x}">${x}</button>`).join("")}</div>
+    <div class="row"><input type="text" value="${EXAMPLES[0]}" data-k="raw"></div><ol class="steps"></ol>`;
+  const draw = () => {
+    const raw = box.querySelector("[data-k=raw]").value, c = clean(raw), vs = variants(c);
+    const hit = vs.find((v) => ALIAS[v]);
+    box.querySelector(".steps").innerHTML = `
+      <li><b>Làm sạch</b><div class="why">Chuẩn hóa Unicode, chữ thường, bỏ ký tự thừa và tiền tố như “lập trình”, “kinh nghiệm”.</div><code>${esc(c) || "∅"}</code></li>
+      <li><b>Sinh biến thể để tra</b><div class="why">Bỏ phần trong ngoặc hoặc lấy riêng nó, bỏ số phiên bản, bỏ dấu, bỏ đuôi js.</div>${vs.map((v) => `<code class="${v === hit ? "hit" : ""}">${esc(v)}</code>`).join(" ")}</li>
+      <li><b>Tra bảng alias</b>${hit ? `<div class="why">Khớp “${esc(hit)}”.</div><code class="hit">${ALIAS[hit]}</code>` : `<div class="why">Không biến thể nào có trong bảng.</div>`}</li>
+      ${hit ? "" : `<li><b>Embedding</b><div class="why">Đổi chuỗi thành vector ý nghĩa, so với mọi kỹ năng trong danh mục. Đủ gần (cosine ≥ 0,82) thì nhận mã đó; không thì đưa vào nhóm chưa ánh xạ để người xem.</div></li>`}`;
+  };
+  box.addEventListener("click", (e) => { const x = e.target.dataset.x; if (x) { box.querySelector("[data-k=raw]").value = x; draw(); } });
+  box.addEventListener("input", draw);
+  draw();
+};
+
+SIMS.t1 = (box) => {
+  // Bảng ký hiệu thật (configs/skills/symbol_tokens.csv).
+  const MAP = { "c++": "cpp", "c#": "csharp", "f#": "fsharp", ".net": "dotnet", "asp.net": "aspnet", "ado.net": "adonet", "vb.net": "vbnet",
+    "node.js": "nodejs", "vue.js": "vuejs", "react.js": "reactjs", "next.js": "nextjs", "nuxt.js": "nuxtjs", "nest.js": "nestjs",
+    "express.js": "expressjs", "d3.js": "d3js", "three.js": "threejs", "objective-c": "objectivec", "ci/cd": "cicd", "pl/sql": "plsql",
+    "t-sql": "tsql", "tcp/ip": "tcpip", "ui/ux": "uiux" };
+  const alt = Object.keys(MAP).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("|");
+  const re = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}+#])`, "giu");
+  const swap = (t) => t.replace(re, (m, off) => MAP[m.toLowerCase()] + (/\d/.test(t[off + m.length] || "") ? " " : ""));
+  const tokens = (t) => plain(t.toLowerCase()).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const chips = (ts, bad) => ts.map((t) => `<code class="${bad.has(t) ? "bad" : MAP_VALUES.has(t) ? "hit" : ""}">${esc(t)}</code>`).join(" ");
+  const MAP_VALUES = new Set(Object.values(MAP));
+  box.innerHTML = `<h4>Thử tách từ cho chỉ mục</h4>
+    <p class="note">Gõ một câu có ký hiệu lập trình.</p>
+    <div class="row"><input type="text" value="Kinh nghiệm C++17, C#, .NET Core và Node.js; biết C cơ bản." data-k="text"></div>
+    <div class="out"></div>`;
+  const draw = () => {
+    const text = box.querySelector("[data-k=text]").value;
+    const before = tokens(text), swapped = swap(text), after = tokens(swapped);
+    const counts = before.reduce((m, t) => m.set(t, (m.get(t) || 0) + 1), new Map());
+    const bad = new Set(before.filter((t) => ["c", "net", "js", "f"].includes(t) && counts.get(t) > 0));
+    box.querySelector(".out").innerHTML = `
+      <div class="lbl2">Tách thẳng: ký hiệu bị cắt mất</div><div class="toks">${chips(before, bad)}</div>
+      <div class="lbl2">Đổi ký hiệu trước: <span class="mono">${esc(swapped)}</span></div><div class="toks">${chips(after, new Set())}</div>
+      <p class="note">Tách thẳng thì C++, C# và C đều thành “c”, nên tìm C++ ra cả người chỉ biết C. Đổi trước thì mỗi kỹ năng giữ một từ riêng.</p>`;
+  };
+  box.addEventListener("input", draw);
+  draw();
+};
+
+SIMS.mn = (box) => {
+  const JDS = ["Backend", "Frontend"];
+  const CVS = [["An", 0.92, 0.88], ["Bình", 0.85, 0.40], ["Chi", 0.80, 0.35], ["Dũng", 0.30, 0.55]];
+  const st = { cap: [1, 1], min: 0.3 };
+  const best = () => {
+    let top = { total: -1, pick: [] };
+    const walk = (i, pick, load, total) => {
+      if (i === CVS.length) { if (total > top.total + 1e-9) top = { total, pick: [...pick] }; return; }
+      walk(i + 1, [...pick, -1], load, total);
+      for (let j = 0; j < JDS.length; j++) {
+        const s = CVS[i][j + 1];
+        if (s >= st.min && load[j] < st.cap[j]) { const l = [...load]; l[j]++; walk(i + 1, [...pick, j], l, total + s); }
+      }
+    };
+    walk(0, [], [0, 0], 0);
+    return top;
+  };
+  const greedy = () => {
+    const pick = CVS.map(() => -1);
+    JDS.forEach((_, j) => {
+      const order = CVS.map((c, i) => [c[j + 1], i]).filter(([s, i]) => s >= st.min && pick[i] < 0).sort((a, b) => b[0] - a[0]);
+      order.slice(0, st.cap[j]).forEach(([, i]) => { pick[i] = j; });
+    });
+    return { pick, total: pick.reduce((t, j, i) => t + (j < 0 ? 0 : CVS[i][j + 1]), 0) };
+  };
+  box.innerHTML = `<h4>Thử ghép 4 ứng viên vào 2 JD</h4>
+    <div class="row"><span class="lbl">Backend cần</span><input type="range" min="1" max="3" value="1" data-k="0"><span data-o="0"></span></div>
+    <div class="row"><span class="lbl">Frontend cần</span><input type="range" min="1" max="3" value="1" data-k="1"><span data-o="1"></span></div>
+    <div class="row"><span class="lbl">Điểm tối thiểu</span><input type="range" min="0" max="0.9" step="0.05" value="0.3" data-k="min"><span data-o="min"></span></div>
+    <table class="calc grid"></table><div class="out"></div>`;
+  const draw = () => {
+    const o = best(), g = greedy();
+    box.querySelector("[data-o='0']").textContent = `${st.cap[0]} người`;
+    box.querySelector("[data-o='1']").textContent = `${st.cap[1]} người`;
+    box.querySelector("[data-o=min]").textContent = fmt(st.min);
+    box.querySelector("table").innerHTML = `<tr class="head"><td></td>${JDS.map((j) => `<td class="num">${j}</td>`).join("")}</tr>` +
+      CVS.map((c, i) => `<tr><td>${c[0]}</td>${JDS.map((_, j) => {
+        const s = c[j + 1], cls = [o.pick[i] === j ? "opt" : "", g.pick[i] === j ? "greedy" : "", s < st.min ? "off" : ""].join(" ");
+        return `<td class="num ${cls}">${fmt(s)}</td>`;
+      }).join("")}</tr>`).join("");
+    box.querySelector(".out").innerHTML = `
+      <div class="legend2"><span class="sw opt"></span>Tối ưu, tổng <b>${fmt(o.total)}</b></div>
+      <div class="legend2"><span class="sw greedy"></span>Tham lam: mỗi JD lấy người điểm cao nhất còn lại, tổng <b>${fmt(g.total)}</b></div>
+      <p class="note">Ví dụ nhỏ nên trang này thử hết mọi cách ghép. Min-cost flow ra cùng đáp án tối ưu mà không phải thử hết, nên vẫn nhanh khi có hàng nghìn cặp.</p>`;
+  };
+  box.addEventListener("input", (e) => {
+    const k = e.target.dataset.k;
+    if (k === "min") st.min = Number(e.target.value); else st.cap[Number(k)] = Number(e.target.value);
+    draw();
+  });
+  draw();
+};
+
+SIMS.cache = (box) => {
+  const KEYS = [
+    ["text_key", "Text sau parse", ["file CV", "phiên bản parser"]],
+    ["extract_key", "Kết quả model đọc CV", ["model", "prompt", "schema", "chế độ chạy"]],
+    ["norm_key", "Kỹ năng đã chuẩn hóa", ["bảng alias", "model embedding", "ngưỡng"]],
+    ["match_key", "Điểm CV × JD", ["JD", "trọng số", "code chấm"]],
+  ];
+  const ver = {};
+  const h = (s) => { let x = 0x811c9dc5; for (const ch of s) { x ^= ch.codePointAt(0); x = Math.imul(x, 0x01000193) >>> 0; } return x.toString(16).padStart(8, "0"); };
+  const ACTIONS = ["phiên bản parser", "prompt", "bảng alias", "trọng số", "JD"];
+  box.innerHTML = `<h4>Thử đổi một thứ, xem bước nào phải làm lại</h4>
+    <div class="row">${ACTIONS.map((a) => `<button class="toggle" data-a="${a}">Đổi ${a}</button>`).join("")}</div><ol class="chain"></ol>`;
+  const draw = (hot) => {
+    let prev = "", dirty = false;
+    box.querySelector(".chain").innerHTML = KEYS.map(([key, what, inputs]) => {
+      if (hot && inputs.includes(hot)) dirty = true;
+      const hash = h(prev + inputs.map((i) => `${i}=${ver[i] || 0}`).join("|"));
+      prev = hash;
+      return `<li class="${hot ? (dirty ? "dirty" : "keep") : ""}"><div><b>${key}</b> <span class="why">${what}</span></div>
+        <div class="why">= băm(${key === "text_key" ? "" : "khóa trước, "}${inputs.map((i) => (i === hot ? `<u>${i}</u>` : i)).join(", ")})</div>
+        <div class="mono">${hash}${hot ? (dirty ? " · tính lại" : " · giữ nguyên") : ""}</div></li>`;
+    }).join("");
+  };
+  box.addEventListener("click", (e) => {
+    const a = e.target.dataset.a;
+    if (!a) return;
+    ver[a] = (ver[a] || 0) + 1;
+    draw(a);
+  });
+  draw(null);
+};
 
 // Tooltip là một phần tử fixed, để không bị panel cuộn cắt mất.
 panel.addEventListener("mouseover", (e) => {
