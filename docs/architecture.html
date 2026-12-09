@@ -91,6 +91,13 @@ li { margin: 6px 0; }
 .toggle { font: 400 13px/18px var(--sans); padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; }
 .toggle.on { background: var(--c); border-color: var(--c); color: #fff; }
 .why { color: var(--muted); font-size: 12px; line-height: 17px; }
+.formula { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 10px 12px; margin: 10px 0 4px; }
+.formula .eq { font: 500 14px/24px var(--sans); color: var(--ink); }
+.formula .eq sup { font-size: 11px; color: var(--c); font-weight: 600; }
+.formula .eq b { color: var(--c); font-weight: 600; }
+.formula dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; margin: 10px 0 0; font-size: 13px; line-height: 18px; }
+.formula dt { color: var(--c); font-weight: 600; }
+.formula dd { margin: 0; color: var(--muted); }
 table.calc { width: 100%; border-collapse: collapse; font: 400 13px/18px var(--sans); margin-top: 12px; }
 table.calc td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
 table.calc tr.head td { color: var(--muted); font-size: 12px; border-top: none; }
@@ -223,6 +230,16 @@ const N = [
   { id: "t2", x: 470, y: 527, s: "funnel2", l: "T2 · Chấm điểm", sub: "heuristic", f: ["1n"],
     what: "Chấm mọi CV đã được đọc trong khoảng thời gian của T0, bằng một công thức rõ ràng, và lưu điểm của từng phần để giải thích.",
     tech: [["Ma trận thưa CV × kỹ năng", "Mỗi hàng là một CV, mỗi cột là một kỹ năng. Chấm cả kho chỉ bằng vài phép nhân ma trận."], ["Cổng must-have", "Mỗi kỹ năng bắt buộc bị thiếu làm điểm nhân 0,5. Có thể cấu hình để thiếu là về 0."], "Cộng điểm nice-to-have, cấp bậc, địa điểm", ["Chấm cả cửa sổ, không chỉ kết quả T1", "Chấm bằng ma trận rẻ đến mức chấm hết các CV đã đọc được. CV hợp mà viết khác từ khóa không bị T1 lọc mất."], ["Số năm có trần", "Đủ số năm yêu cầu thì thôi cộng. Thâm niên không được thưởng mãi, vì như thế là gián tiếp chấm theo tuổi."]],
+    formula: {
+      eq: "Điểm = (0,40·<b>bắt buộc</b> + 0,20·<b>cộng điểm</b> + 0,20·<b>số năm</b> + 0,15·<b>cấp bậc</b> + 0,05·<b>địa điểm</b>) × 0,5<sup>thiếu</sup>",
+      parts: [
+        ["bắt buộc", "Tỷ lệ kỹ năng bắt buộc của JD mà CV có. JD không đòi kỹ năng nào thì tính 1."],
+        ["cộng điểm", "Như trên, với kỹ năng nice-to-have."],
+        ["số năm", "Năm liên quan chia cho số năm JD cần (ít nhất 0,5), tối đa 1. Năm liên quan là tổng thời gian các công việc có dùng ít nhất một kỹ năng JD cần. Vượt yêu cầu không được thêm điểm."],
+        ["cấp bậc", "Đúng cấp được 1, mỗi bậc lệch trừ 0,5, thấp nhất 0. Không rõ cấp được 0,25."],
+        ["địa điểm", "1 nếu trùng nơi CV muốn làm hoặc JD cho làm từ xa, ngược lại 0."],
+        ["thiếu", "Số kỹ năng bắt buộc CV không có. Mỗi kỹ năng thiếu làm điểm nhân 0,5; có thể cấu hình để thiếu là về 0."],
+      ] },
     why: ["Mỗi điểm tách được thành phần, nên recruiter thấy vì sao.", "Đủ nhanh để chấm lại toàn bộ mỗi khi đổi trọng số.", "Xếp hạng đúng hơn hẳn tìm từ khóa đơn thuần."],
     alt: ["Model embedding hoặc reranker: để giai đoạn sau, so với cách chấm này."] },
   { id: "cache", x: 640, y: 527, s: "db", l: "match_topk", sub: "điểm tính sẵn", f: ["1n", "n1", "mn"],
@@ -427,11 +444,15 @@ function showNode(id) {
   panel.innerHTML = `${id ? crumb() : ""}
     <div class="ptitle">${icon}<h2>${esc(n.l)}</h2></div>
     <p class="what">${esc(n.what)}</p>
+    ${n.formula ? formulaBox(n.formula) : ""}
     ${sim ? (pinned === id ? `<div class="sim"></div>` : `<p class="pinhint">Bấm vào nút này trên sơ đồ để ghim panel và thử tính.</p>`) : ""}
     ${list("Kỹ thuật", n.tech, "tech")}${list("Vì sao chọn", n.why)}${list("Không chọn", n.alt, "alt")}
     ${id ? "" : `<p class="hint">Rê chuột vào một nút để xem nó làm gì. Bấm vào nút để ghim; các khối chấm điểm, chuẩn hóa, tìm từ khóa, phân bổ và cache có phần thử tính. Bấm chỗ trống để quay lại đây.</p>`}`;
   if (sim && pinned === id) sim(panel.querySelector(".sim"));
 }
+
+// Công thức là chuỗi tĩnh viết trong file này (có <b>, <sup>), nên chèn thẳng; phần giải thích vẫn escape.
+const formulaBox = (f) => `<div class="formula"><div class="eq">${f.eq}</div><dl>${f.parts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`;
 
 const steps = (ids) => `<ol class="flowsteps">${ids.map((id) => `<li><button class="step" data-go="${id}">${esc(byId[id].l)}</button></li>`).join("")}</ol>`;
 
@@ -493,8 +514,8 @@ SIMS.t2 = (box) => {
       ["Kỹ năng bắt buộc", `có ${mustHit}/${jd.must.length}`, mustHit / jd.must.length, W.must],
       ["Kỹ năng cộng điểm", `có ${niceHit}/${jd.nice.length}`, niceHit / jd.nice.length, W.nice],
       ["Số năm", `${fmt(cv.years, 1)} / ${jd.years} năm, tối đa 1`, Math.min(cv.years / Math.max(jd.years, 0.5), 1), W.years],
-      ["Cấp bậc", gap ? `lệch ${gap} bậc` : "đúng cấp", Math.min(Math.max(1 - 0.5 * gap, 0), 1), W.level],
-      ["Địa điểm", cv.loc === jd.loc ? "trùng" : "khác", cv.loc === jd.loc ? 1 : 0, W.loc],
+      cv.level < 0 ? ["Cấp bậc", "không rõ cấp", 0.25, W.level] : ["Cấp bậc", gap ? `lệch ${gap} bậc` : "đúng cấp", Math.min(Math.max(1 - 0.5 * gap, 0), 1), W.level],
+      ["Địa điểm", cv.loc === jd.loc ? "trùng" : "khác, JD không cho làm từ xa", cv.loc === jd.loc ? 1 : 0, W.loc],
     ];
     const sum = rows.reduce((t, r) => t + r[2] * r[3], 0);
     const missing = jd.must.length - mustHit, gate = 0.5 ** missing;
@@ -507,11 +528,11 @@ SIMS.t2 = (box) => {
     box.querySelector("[data-o=years]").textContent = `${fmt(cv.years, 1)} năm`;
   };
   box.innerHTML = `<h4>Thử chấm một CV</h4>
-    <p class="note">JD: lập trình Java backend, cấp middle, cần 3 năm, làm ở Hà Nội. Đổi CV bên dưới để xem điểm thay đổi.</p>
+    <p class="note">JD: lập trình Java backend, cấp middle, cần 3 năm, làm ở Hà Nội, không cho làm từ xa. Đổi CV bên dưới để xem điểm thay đổi.</p>
     <div class="row"><span class="lbl">Bắt buộc</span>${toggles(jd.must, cv.skills)}</div>
     <div class="row"><span class="lbl">Cộng điểm</span>${toggles(jd.nice, cv.skills)}</div>
     <div class="row"><span class="lbl">Số năm liên quan</span><input type="range" min="0" max="10" step="0.5" value="${cv.years}" data-k="years"><span data-o="years"></span></div>
-    <div class="row"><span class="lbl">Cấp bậc</span><select data-k="level">${LEVELS.map((l, i) => `<option value="${i}" ${i === cv.level ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    <div class="row"><span class="lbl">Cấp bậc</span><select data-k="level">${LEVELS.map((l, i) => `<option value="${i}" ${i === cv.level ? "selected" : ""}>${l}</option>`).join("")}<option value="-1">không rõ</option></select></div>
     <div class="row"><span class="lbl">Nơi muốn làm</span><select data-k="loc">${["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"].map((l) => `<option>${l}</option>`).join("")}</select></div>
     <table class="calc"></table>`;
   box.addEventListener("click", (e) => {
