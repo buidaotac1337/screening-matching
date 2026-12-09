@@ -7,79 +7,74 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Token lấy từ hệ thiết kế "Ngọc" (ui/src/theme/tokens.css): phẳng, tối, viền mảnh, không bóng. */
+/* Nền sáng, viền mảnh, mỗi làn một màu để mắt nhóm được các bước cùng tầng. */
 :root {
-  color-scheme: dark;
-  --surface: #0f1414; --surface-container-lowest: #08100e; --surface-container-low: #181c1c;
-  --surface-container: #1c2120; --surface-container-high: #262b2a; --surface-container-highest: #303635;
-  --surface-bright: #353a39; --on-surface: #dfe3e3; --on-surface-variant: #bacac7;
-  --outline: #859491; --outline-variant: #3c4947; --primary: #78d8ba; --on-primary: #02382a;
-  --primary-container: #02513f; --on-primary-container: #bbeddb; --tertiary: #f4bd6a;
-  --tertiary-container: #604100; --on-tertiary-container: #ffddb2; --status-running: #83cfff;
+  color-scheme: light;
+  --bg: #f6f7f9; --card: #ffffff; --ink: #1d2430; --muted: #5d6878; --line: #dde2e8; --edge: #aab3bf;
   --sans: "Be Vietnam Pro", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
 }
+.l0 { --c: #2f6fdb; --soft: #edf3fd; }
+.l1 { --c: #12866b; --soft: #e9f6f1; }
+.l2 { --c: #7a4fd0; --soft: #f3effc; }
+.l3 { --c: #5f6b7a; --soft: #f1f3f6; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); color: var(--on-surface); font: 400 14px/22px var(--sans); }
-header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 1px solid var(--outline-variant); flex-wrap: wrap; }
-h1 { font: 600 16px/24px var(--sans); margin: 0; }
-.flows { display: flex; gap: 8px; margin-left: auto; align-items: center; }
-.chip { font: 600 12px/16px var(--sans); padding: 6px 12px; border: 1px solid var(--outline); border-radius: 8px; color: var(--on-surface-variant); cursor: default; background: none; }
-.chip:hover, .chip.on { border-color: var(--primary); color: var(--primary); }
-.legend { display: flex; gap: 16px; color: var(--on-surface-variant); font: 600 12px/16px var(--sans); align-items: center; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/24px var(--sans); }
+header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
+h1 { font: 600 17px/24px var(--sans); margin: 0; }
+.legend { display: flex; gap: 16px; color: var(--muted); font: 500 12px/16px var(--sans); align-items: center; }
 .legend svg { vertical-align: middle; margin-right: 6px; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: calc(100vh - 57px); }
+.flows { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+.flows span { color: var(--muted); font: 500 12px/16px var(--sans); margin-right: 4px; }
+.chip { font: 500 13px/18px var(--sans); padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); cursor: default; background: var(--card); }
+.chip:hover { border-color: var(--ink); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: calc(100vh - 57px); }
 .canvas { padding: 16px; overflow: auto; }
 svg.map { width: 100%; min-width: 980px; height: auto; display: block; }
-aside { border-left: 1px solid var(--outline-variant); background: var(--surface-container-low); padding: 24px; overflow-y: auto; max-height: calc(100vh - 57px); position: sticky; top: 0; }
-@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } aside { border-left: none; border-top: 1px solid var(--outline-variant); max-height: none; position: static; } }
+aside { border-left: 1px solid var(--line); background: var(--card); padding: 24px 28px; overflow-y: auto; max-height: calc(100vh - 57px); position: sticky; top: 0; }
+@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } aside { border-left: none; border-top: 1px solid var(--line); max-height: none; position: static; } }
 
-.lane rect { fill: none; stroke: var(--outline-variant); stroke-width: 1; }
-.lane text { fill: var(--on-surface-variant); font: 600 11px var(--sans); letter-spacing: .4px; text-transform: uppercase; }
-.edge { fill: none; stroke: var(--outline-variant); stroke-width: 1.2; transition: stroke 120ms linear, opacity 120ms linear; }
+.lane rect { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
+.lane text { fill: var(--c); font: 600 11px var(--sans); letter-spacing: .6px; text-transform: uppercase; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.2; transition: stroke 120ms linear, opacity 120ms linear; }
 .edge.dash { stroke-dasharray: 4 4; }
-.edge.hot { stroke: var(--primary); }
+.edge.hot { stroke: var(--ink); }
 .node { cursor: pointer; transition: opacity 120ms linear; }
-.node .shape { fill: var(--surface-container); stroke: var(--outline); stroke-width: 1; transition: fill 120ms linear, stroke 120ms linear; }
-.node .ink { fill: none; stroke: var(--on-surface-variant); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-.node .inkfill { fill: var(--on-surface-variant); }
-.node .label { fill: var(--on-surface); font: 600 12px var(--sans); text-anchor: middle; }
-.node .sub { fill: var(--on-surface-variant); font: 400 11px var(--mono); text-anchor: middle; }
-.node .tag { fill: var(--tertiary); font: 600 9px var(--mono); text-anchor: middle; letter-spacing: .4px; }
-.node:hover .shape, .node.hot .shape { fill: var(--surface-container-high); stroke: var(--primary); }
-.node:hover .ink, .node.hot .ink { stroke: var(--primary); }
-.node:hover .inkfill, .node.hot .inkfill { fill: var(--primary); }
-.node.pin .shape { fill: var(--primary-container); stroke: var(--primary); }
-svg.dim .node:not(.hot) { opacity: .35; }
-svg.dim .edge:not(.hot) { opacity: .25; }
+.node .shape { fill: var(--card); stroke: var(--c); stroke-width: 1; transition: fill 120ms linear; }
+.node .ink { fill: none; stroke: var(--c); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.node .inkfill { fill: var(--c); }
+.node .label { fill: var(--ink); font: 600 12px var(--sans); text-anchor: middle; }
+.node .sub { fill: var(--muted); font: 400 11px var(--mono); text-anchor: middle; }
+.node .tag { font: 600 9px var(--mono); text-anchor: middle; letter-spacing: .5px; }
+.tag.gpu { fill: #c2410c; } .tag.cpu { fill: #0f766e; }
+.node:hover .shape, .node.hot .shape { fill: var(--soft); }
+svg.dim .node:not(.hot) { opacity: .3; }
+svg.dim .edge:not(.hot) { opacity: .2; }
 
-.ptitle { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+.ptitle { display: flex; gap: 14px; align-items: center; margin-bottom: 2px; }
 .ptitle svg { flex: none; }
-.ptitle h2 { font: 600 20px/28px var(--sans); margin: 0; }
-.where { font: 400 12px/16px var(--mono); color: var(--on-surface-variant); margin: 0 0 16px; }
-.what { font: 400 16px/26px var(--sans); margin: 0 0 20px; }
-h3 { font: 600 12px/16px var(--sans); letter-spacing: .2px; color: var(--on-surface-variant); margin: 20px 0 8px; text-transform: uppercase; }
+.ptitle h2 { font: 600 21px/28px var(--sans); margin: 0; }
+.where { font: 400 12px/16px var(--mono); color: var(--muted); margin: 0 0 18px; }
+.what { font: 400 16px/27px var(--sans); margin: 0 0 8px; }
+h3 { font: 600 12px/16px var(--sans); letter-spacing: .4px; color: var(--muted); margin: 24px 0 10px; text-transform: uppercase; }
 ul { margin: 0; padding-left: 18px; }
-li { margin: 4px 0; }
+li { margin: 6px 0; }
 .tech { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.tech li { margin: 0; padding: 4px 10px; border: 1px solid var(--outline-variant); border-radius: 8px; font: 400 13px/20px var(--sans); }
-.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.metric { border: 1px solid var(--outline-variant); border-radius: 12px; padding: 10px 12px; }
-.metric b { display: block; font: 500 20px/28px var(--mono); color: var(--primary); }
-.metric span { font: 400 12px/18px var(--sans); color: var(--on-surface-variant); }
-.alt li::marker { content: "✕  "; color: var(--outline); }
-.info { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border: 1px solid var(--outline); border-radius: 50%; font: 600 10px/1 var(--sans); color: var(--on-surface-variant); position: relative; cursor: help; vertical-align: 1px; }
-.info:hover { border-color: var(--primary); color: var(--primary); }
-#tip { position: fixed; z-index: 10; max-width: 280px; padding: 10px 12px; background: var(--surface-bright); color: var(--on-surface); border: 1px solid var(--outline-variant); border-radius: 8px; font: 400 13px/20px var(--sans); pointer-events: none; display: none; }
+.tech li { margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; font: 400 14px/20px var(--sans); }
+.alt li::marker { content: "✕  "; color: var(--edge); }
+.info { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border: 1px solid var(--edge); border-radius: 50%; font: 600 10px/1 var(--sans); color: var(--muted); cursor: help; vertical-align: 1px; }
+.info:hover { border-color: var(--ink); color: var(--ink); }
+.hint { color: var(--muted); font-size: 13px; margin-top: 28px; }
+#tip { position: fixed; z-index: 10; max-width: 300px; padding: 10px 12px; background: var(--ink); color: #fff; border-radius: 8px; font: 400 13px/20px var(--sans); pointer-events: none; display: none; }
 </style>
 </head>
 <body>
 <header>
   <h1>Kiến trúc sàng lọc và ghép CV–JD</h1>
   <div class="legend">
-    <span><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="#859491" stroke-width="1.2"/></svg>dữ liệu</span>
-    <span><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="#859491" stroke-width="1.2" stroke-dasharray="4 4"/></svg>điều phối, lazy</span>
+    <span><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="#aab3bf" stroke-width="1.2"/></svg>dữ liệu đi qua</span>
+    <span><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="#aab3bf" stroke-width="1.2" stroke-dasharray="4 4"/></svg>điều phối, đọc bổ sung</span>
   </div>
-  <div class="flows" id="flows"></div>
+  <div class="flows" id="flows"><span>Xem luồng:</span></div>
 </header>
 <div class="layout">
   <div class="canvas"><svg class="map" id="map" viewBox="0 0 1220 830"></svg></div>
@@ -118,144 +113,127 @@ const SHAPES = {
 
 const LANES = [
   { y: 20, h: 210, label: "Tiếp nhận CV" },
-  { y: 245, h: 245, label: "Ghép CV–JD" },
+  { y: 245, h: 245, label: "Ghép CV với JD" },
   { y: 505, h: 175, label: "Điều phối và phục vụ" },
   { y: 695, h: 125, label: "Xuyên suốt" },
 ];
 
+// t: một kỹ thuật; [tên, giải thích] thì giải thích hiện khi rê vào icon i.
 const N = [
-  { id: "gen", x: 70, y: 120, s: "layers", l: "Dữ liệu tổng hợp", sub: "seed", f: [], where: "src/screening_matching/gen/",
-    what: "Sinh hồ sơ có cấu trúc trước, rồi mới render thành văn bản. Hồ sơ gốc chính là đáp án để chấm hệ thống.",
-    tech: ["RNG riêng cho từng (seed, loại, mã)", "Lớp S: 400k CV, text từ template", "Lớp T: 3k PDF/DOCX thật, 5 template, có nhiễu", ["Nhãn liên quan 0–3", "Mỗi cặp (CV, JD) có điểm 0–3 tính bằng công thức từ hồ sơ gốc, cộng các hard negative cố ý: đúng chức danh nhưng thiếu must-have, đủ kỹ năng nhưng sai cấp bậc."]],
-    why: ["Không dùng CV thật, kể cả đã ẩn danh.", "Có đáp án nên đo được F1 và NDCG bằng số, không bằng cảm nhận.", "CV thứ i giống hệt nhau ở 5k, 50k và 400k, nên so được theo quy mô."],
-    alt: ["Nhờ LLM viết CV: tốn GPU, và nếu cùng họ với model trích xuất thì kết quả đo bị lạc quan."],
-    m: [["400.000", "CV lớp S"], ["3.000", "CV PDF/DOCX lớp T"]] },
+  { id: "gen", x: 70, y: 120, s: "layers", l: "Dữ liệu tổng hợp", sub: "seed cố định", f: [], where: "src/screening_matching/gen/",
+    what: "Tạo CV và JD giả để thử hệ thống. Hồ sơ có cấu trúc được tạo trước rồi mới viết thành văn bản, nên luôn có sẵn đáp án đúng để so.",
+    tech: [["Seed cố định", "Cùng seed thì sinh ra đúng bộ dữ liệu đó, ở mọi quy mô."], ["Hai lớp dữ liệu", "Lớp lớn chỉ có text dựng từ mẫu, để thử ở quy mô kho thật. Lớp nhỏ là file PDF/DOCX thật, để thử việc đọc CV."], ["Nhiễu có chủ đích", "Kỹ năng viết nhiều kiểu, mất dấu, trộn Việt–Anh, PDF đảo cột, ngày tháng lộn xộn: giống CV ngoài đời."], ["Ca khó cố ý", "Ví dụ đúng chức danh nhưng thiếu một kỹ năng bắt buộc, để xem bộ chấm có bị lừa không."]],
+    why: ["Không dùng CV thật, kể cả đã ẩn danh.", "Có đáp án thì biết hệ thống đúng tới đâu, không phải đoán."],
+    alt: ["Nhờ LLM viết CV: tốn GPU, và nếu cùng họ với model đọc CV thì kết quả thử sẽ đẹp hơn thực tế."] },
   { id: "cv", x: 185, y: 120, s: "doc", l: "CV mới", sub: "PDF · DOCX", f: ["n1"], where: "data/docs/",
-    what: "Hồ sơ ứng viên dạng PDF hoặc DOCX có lớp text.",
-    tech: ["≤ 200 CV/ngày lúc cao điểm", "Kho cũ ~400k CV"], why: ["Phạm vi PoC là CV có lớp text, nên bỏ qua OCR."],
-    alt: ["OCR cho CV scan: bài toán riêng, để giai đoạn sau."], m: [["≤ 200", "CV mới/ngày"], ["400k", "CV kho cũ"]] },
+    what: "Hồ sơ ứng viên gửi vào, dạng PDF hoặc DOCX có chữ chọn được.",
+    tech: ["PDF, DOCX có lớp text"], why: ["Phạm vi PoC là CV có sẵn chữ, nên không cần nhận dạng ảnh."],
+    alt: ["OCR cho CV scan: bài toán riêng, để giai đoạn sau."] },
   { id: "parse", x: 300, y: 120, s: "text", l: "Parse", sub: "pypdf · docx", f: ["n1"], where: "src/screening_matching/ingestion/parse.py",
-    what: "Lấy text từ file, giữ thứ tự dòng để model trích được đoạn làm bằng chứng.",
-    tech: ["pypdf", "python-docx", ["parser_version nằm trong text_key", "Đổi thư viện parse thì mọi bước sau tự biết cần làm lại, nhờ khóa cache theo chuỗi."]],
-    why: ["Thư viện Python thuần, không cần dịch vụ ngoài.", "Lỗi PDF (đảo cột, ngắt từ, header lặp) được sinh thật trong dữ liệu, nên parse gặp đúng lỗi đời thực."],
-    alt: [], m: [["7 ms", "mỗi CV, trung bình"]] },
+    what: "Rút chữ ra khỏi file và giữ thứ tự dòng, để sau này trích đúng câu làm bằng chứng.",
+    tech: ["pypdf", "python-docx", ["Phiên bản parse nằm trong khóa cache", "Đổi cách parse thì hệ thống tự biết các bước sau phải làm lại."]],
+    why: ["Thư viện Python thuần, chạy tại chỗ, không cần dịch vụ ngoài."], alt: [] },
   { id: "queue", x: 415, y: 120, s: "queue", l: "Hàng đợi GPU", sub: "3 mức ưu tiên", f: ["n1", "1n"], where: "configs/scheduler.toml",
-    what: "Một GPU phục vụ ba loại việc. Worker luôn lấy CV mới trước, rồi CV lazy theo JD, cuối cùng mới tới backfill kho cũ.",
-    tech: [["External worker theo topic", "Worker tự kéo job từ engine BPMN theo tên topic, giống External Worker của Flowable. Engine không đẩy việc."], "Khóa idempotency = extract_key", "Dừng và chạy tiếp bất kỳ lúc nào"],
-    why: ["llama-server không có khái niệm độ ưu tiên, nên ưu tiên phải nằm ở tầng worker.", "Backfill 400k CV kéo dài ~10 ngày, không được làm chậm CV mới."],
-    alt: [], m: [["0 s", "chờ GPU p95, giờ cao điểm"], ["4", "job chạy cùng lúc"]] },
-  { id: "slm", x: 540, y: 120, s: "chip", l: "SLM trích xuất", sub: "Qwen3-4B", tag: "GPU", f: ["n1", "1n"], where: "src/screening_matching/ingestion/extractor.py",
-    what: "Đọc text CV, trả JSON theo schema: kỹ năng, kinh nghiệm, học vấn, cấp bậc, kèm đoạn trích làm bằng chứng.",
-    tech: ["Qwen3-4B-Instruct-2507", ["Q4_K_M", "Lượng tử 4-bit: model 4B chỉ chiếm ~2,5 GB VRAM, chạy được trên GPU phổ thông."], "llama.cpp, Vulkan", ["Grammar từ JSON schema", "Mỗi token sinh ra bị ràng buộc theo grammar, nên output luôn là JSON hợp lệ."], ["Prefix cache", "Phần prompt cố định (system, schema, ví dụ) được tính một lần rồi dùng lại cho mọi CV."], ["4 slot", "Số CV xử lý song song trên một server."]],
-    why: ["Bake-off 5 model: bản 4B hợp lệ 100%, F1 kỹ năng 0,989, ngang bản 9B mà nhanh hơn 24%.", "Grammar nâng tỷ lệ hợp lệ từ 0,90 lên 1,00, chỉ chậm thêm 1–2%.", "Prefix cache giảm 71% phần input phải tính, token đầu ra nhanh hơn 2,6–2,9 lần.", "4 slot nhanh nhất trên prompt thật: 27 CV/phút. 16 slot chỉ còn 15,5."],
-    alt: ["vLLM: không chạy native trên Windows, cần CUDA hoặc AMD Instinct.", "Model 2–3B: nhanh gấp đôi nhưng sai cấp bậc gần một nửa."],
-    m: [["27", "CV/phút"], ["0,99", "F1 kỹ năng"], ["100%", "JSON hợp lệ"], ["~10 ngày", "backfill 400k"]] },
+    what: "Chỉ có một GPU mà ba loại việc cùng cần. Worker luôn làm CV mới trước, rồi tới CV cũ mà một JD đang cần, cuối cùng mới đọc dần cả kho cũ.",
+    tech: [["External worker", "Worker tự đến lấy việc theo tên hàng đợi, giống cách Flowable làm. Không có ai đẩy việc vào worker."], ["Khóa chống làm trùng", "Mỗi việc mang một mã băm. Cùng CV, cùng cấu hình thì chỉ đọc một lần."], "Dừng giữa chừng rồi chạy tiếp được"],
+    why: ["llama-server không biết việc nào gấp hơn, nên worker phải tự quyết thứ tự.", "Đọc hết kho cũ mất nhiều ngày, không được làm chậm CV mới."], alt: [] },
+  { id: "slm", x: 540, y: 120, s: "chip", l: "SLM đọc CV", sub: "Qwen3-4B", tag: "GPU", f: ["n1", "1n"], where: "src/screening_matching/ingestion/extractor.py",
+    what: "Một model ngôn ngữ nhỏ đọc chữ trong CV rồi điền vào mẫu JSON: kỹ năng, kinh nghiệm, học vấn, cấp bậc. Mỗi giá trị kèm đoạn trích từ CV làm bằng chứng.",
+    tech: [["Qwen3-4B-Instruct", "Model 4 tỷ tham số, đủ nhỏ để chạy trên một card đồ họa phổ thông."], ["Lượng tử 4-bit", "Nén mỗi trọng số xuống khoảng 4 bit. Model nhẹ đi nhiều mà gần như không kém đi."], ["llama.cpp trên Vulkan", "Phần mềm chạy model, dùng được card AMD trên Windows."], ["Grammar theo JSON schema", "Model chỉ được sinh ra chữ nằm trong khuôn JSON đã định, nên kết quả luôn đọc được."], ["Prefix cache", "Phần đầu prompt (hướng dẫn, schema, ví dụ) giống nhau ở mọi CV, nên chỉ tính một lần rồi dùng lại."], ["Nhiều slot song song", "Một server xử lý vài CV cùng lúc để GPU không ngồi chờ."]],
+    why: ["Thử nhiều model trên cùng bộ CV: bản 4B đọc đúng gần bằng bản 9B mà nhanh hơn.", "Grammar loại bỏ lỗi JSON hỏng mà gần như không chậm thêm.", "Dữ liệu ứng viên không phải gửi ra dịch vụ bên ngoài."],
+    alt: ["vLLM: không chạy native trên Windows, cần GPU NVIDIA hoặc AMD dòng máy chủ.", "Model 2–3B: nhanh hơn nhưng hay đoán sai cấp bậc."] },
   { id: "validate", x: 665, y: 120, s: "shield", l: "Kiểm tra", sub: "schema · bằng chứng", f: ["n1"], where: "src/screening_matching/ingestion/validate.py",
-    what: "Không tin output model: kiểm lại schema và đối chiếu từng giá trị với text gốc.",
-    tech: ["jsonschema", "Hết max_tokens → truncation", "Giá trị không có trong text → cờ không căn cứ", ["Dead-letter", "Job lỗi tạm thời được thử lại; hết lượt thì vào hàng dead-letter để người xem và chạy lại."]],
-    why: ["Grammar đảm bảo cú pháp, không đảm bảo nội dung đúng.", "Lỗi nghiệp vụ đi sang task xử lý thủ công, không chặn luồng."],
-    alt: [], m: [["2.902/2.904", "CV lớp T hợp lệ"]] },
+    what: "Không tin ngay kết quả của model: kiểm lại cấu trúc, rồi dò xem mỗi giá trị có thật trong CV không.",
+    tech: [["jsonschema", "Thư viện kiểm một tài liệu JSON có đúng khuôn không."], "Phát hiện kết quả bị cắt cụt", "Đánh cờ giá trị không có căn cứ", ["Thử lại, rồi dead-letter", "Lỗi tạm thời được thử lại vài lần. Vẫn hỏng thì đưa vào hàng chờ riêng để người xem và chạy lại."]],
+    why: ["Grammar chỉ bảo đảm đúng khuôn, không bảo đảm đúng nội dung.", "CV lỗi được tách sang việc xử lý tay, không làm tắc cả luồng."], alt: [] },
   { id: "norm", x: 790, y: 120, s: "tag", l: "Chuẩn hóa kỹ năng", sub: "alias · bge-m3", tag: "CPU", f: ["n1"], where: "src/screening_matching/skills/",
-    what: "Đưa “ReactJS”, “React.js”, “lập trình React” về cùng một mã kỹ năng.",
-    tech: ["Unicode NFC, sửa font TCVN3", "Luật làm sạch", "Bảng alias", ["Embedding bge-m3", "Chuỗi không có trong bảng alias được so với danh mục bằng vector ngữ nghĩa; dưới ngưỡng thì giữ lại ở nhóm chưa ánh xạ."]],
-    why: ["Tất định: cùng đầu vào luôn ra cùng mã.", "Embedding chạy trên CPU nên không tranh GPU với SLM.", "Giữ cả chuỗi gốc và mã; kỹ năng lạ được đếm, không bị bỏ."],
-    alt: ["Taxonomy Lightcast: vướng giấy phép."], m: [["0,6 ms", "mỗi CV"]] },
+    what: "Đưa “ReactJS”, “React.js”, “lập trình React” về cùng một mã kỹ năng, để so được với yêu cầu của JD.",
+    tech: [["Chuẩn hóa Unicode", "Sửa chữ tiếng Việt gõ theo nhiều bảng mã, kể cả font TCVN3 cũ."], "Luật làm sạch", ["Bảng alias", "Danh sách các cách viết khác nhau của cùng một kỹ năng."], ["Embedding bge-m3", "Khi bảng alias không có, đổi chuỗi thành vector ý nghĩa rồi tìm kỹ năng gần nhất. Không đủ gần thì để riêng, không đoán bừa."]],
+    why: ["Cùng đầu vào luôn ra cùng mã, nên kiểm lại được.", "Embedding chạy trên CPU, không giành GPU với model đọc CV.", "Kỹ năng lạ được giữ lại và đếm, không bị bỏ."],
+    alt: ["Danh mục kỹ năng Lightcast: vướng giấy phép."] },
   { id: "vault", x: 915, y: 120, s: "lock", l: "Tách danh tính", sub: "identity_vault", f: ["n1"], where: "src/screening_matching/ingestion/ir.py",
-    what: "Tên, giới tính, năm sinh, quê quán, liên hệ tách sang kho riêng. Bộ chấm chỉ thấy phần kỹ năng và kinh nghiệm.",
-    tech: ["ir_scoring / identity_vault", "Mở danh tính ghi audit_log", "Che danh tính trong màn trace"],
-    why: ["Bộ chấm không thể thiên lệch theo thứ nó không nhìn thấy.", "Sẵn chỗ cho việc xóa dữ liệu ứng viên không trúng tuyển (Luật 91/2025, Điều 25)."],
-    alt: [], m: [["1,0", "impact ratio, mức chấm"]] },
+    what: "Tên, giới tính, năm sinh, quê quán, liên lạc được cất sang kho riêng. Phần chấm điểm chỉ thấy kỹ năng và kinh nghiệm.",
+    tech: [["Hai bảng tách biệt", "ir_scoring cho bộ chấm, identity_vault cho người duyệt."], ["Audit log", "Mỗi lần ai đó mở danh tính đều được ghi lại và không sửa được."], "Che danh tính khi hiện text CV"],
+    why: ["Bộ chấm không thể thiên vị theo thứ nó không được thấy.", "Dễ xóa dữ liệu ứng viên không trúng tuyển khi luật yêu cầu."], alt: [] },
   { id: "db", x: 1100, y: 120, s: "db", l: "SQLite", sub: "WAL · FTS5", f: ["n1", "1n"], where: "src/screening_matching/storage/migrations/",
-    what: "Một file chứa tất cả: tài liệu, text, IR, chỉ mục tìm kiếm, cache top-K, audit log.",
-    tech: [["WAL", "Chế độ ghi nhật ký cho phép nhiều tiến trình đọc trong khi một tiến trình ghi."], ["FTS5", "Chỉ mục toàn văn có sẵn trong SQLite, xếp hạng bằng BM25."], "Migration .sql đánh số", "Mỗi worker API một kết nối chỉ đọc"],
-    why: ["PoC chạy trên một máy, không cần server DB.", "Kho 400k CV chỉ 4,9 GB, phễu 50 JD vẫn xong trong 8,3 s.", "Chép file là có ngay bản sao để benchmark."],
-    alt: ["Postgres: thêm phần vận hành mà PoC chưa cần. Tích hợp DB của khách để bước sau."],
-    m: [["4,9 GB", "ở 400k CV"], ["3,3 ms", "DB p95 dưới tải"]] },
+    what: "Một file cơ sở dữ liệu chứa tất cả: CV, kết quả đọc CV, chỉ mục tìm kiếm, điểm tính sẵn, nhật ký.",
+    tech: [["WAL", "Chế độ ghi cho phép nhiều tiến trình cùng đọc trong lúc một tiến trình đang ghi."], ["FTS5", "Bộ tìm kiếm toàn văn có sẵn trong SQLite."], ["Migration đánh số", "Mỗi thay đổi cấu trúc bảng là một file .sql theo thứ tự, dựng lại được từ đầu."], "Kết nối chỉ đọc cho API"],
+    why: ["PoC chạy trên một máy, không cần dựng máy chủ cơ sở dữ liệu.", "Chép một file là có bản sao để thử."],
+    alt: ["Postgres: thêm việc vận hành mà PoC chưa cần."] },
 
-  { id: "jd", x: 70, y: 400, s: "case", l: "JD mở / sửa", sub: "50 JD", f: ["1n"], where: "jd_requirements",
-    what: "Yêu cầu có cấu trúc: must-have, nice-to-have, số năm, cấp bậc, địa điểm, số suất cap_j.",
-    tech: ["Sửa JD chỉ chạy lại phễu của JD đó"], why: ["Yêu cầu có cấu trúc thì chấm được bằng công thức và giải thích được."], alt: [], m: [["50", "JD đang mở"]] },
-  { id: "t0", x: 185, y: 400, s: "funnel0", l: "T0 · Thời gian", sub: "24 tháng", f: ["1n"], where: "configs/matching.toml",
-    what: "Lọc cứng bằng SQL trước mọi bước khác: chỉ giữ CV nộp trong cửa sổ gần đây.",
-    tech: ["Lọc theo rowid đã sắp theo ngày nộp"],
-    why: ["Không lọc trước, BM25 trên 400k text mất 433 ms mỗi truy vấn.", "Tìm trên cả kho thì recall T1 rơi còn 0,60, vì kỹ năng phổ biến khớp quá nhiều CV."],
-    alt: [], m: [["6.006", "CV còn lại, kho 50k"]] },
-  { id: "t1", x: 300, y: 400, s: "funnel1", l: "T1 · BM25", sub: "top 2.000", f: ["1n"], where: "src/screening_matching/matching/fts.py",
-    what: "Tìm theo từ khóa trên text thô, mở rộng bằng alias kỹ năng. Chạy được cả trên CV chưa trích xuất.",
-    tech: [["BM25", "Xếp hạng theo tần suất từ khóa, có điều chỉnh độ dài văn bản. Nhanh, không cần model."], "SQLite FTS5", ["Đổi ký hiệu trước khi index", "Tokenizer coi + # . là dấu ngắt, nên C++ và C thành cùng một từ. Đổi C++ → cpp, C# → csharp, .NET → dotnet ở cả lúc index lẫn lúc truy vấn."]],
-    why: ["Quyết định CV cũ nào đáng trích xuất lazy.", "Chỉ index phần kinh nghiệm và kỹ năng, bỏ khối danh tính và học vấn."],
-    alt: [], m: [["0,978", "recall tại 2.000"], ["19,7 ms", "mỗi JD"]] },
-  { id: "lazy", x: 357, y: 300, s: "hourglass", l: "Trích xuất lazy", sub: "≤ 200/JD", f: ["1n"], where: "lazy_queue",
-    what: "CV cũ lọt T1 mà chưa có IR được xếp vào hàng lazy. Shortlist hiện ngay từ CV đã có, rồi cập nhật dần.",
-    tech: ["Tối đa 200 CV mỗi JD", "Khử trùng theo extract_key"],
-    why: ["Backfill toàn kho mất ~10 ngày; recruiter không phải chờ.", "Nhiều JD cần cùng một CV thì chỉ trích xuất một lần."],
-    alt: [], m: [["200", "CV lazy tối đa/JD"]] },
+  { id: "jd", x: 70, y: 400, s: "case", l: "JD mở / sửa", sub: "có cấu trúc", f: ["1n"], where: "jd_requirements",
+    what: "Tin tuyển dụng ghi rõ từng mục: kỹ năng bắt buộc, kỹ năng cộng điểm, số năm, cấp bậc, địa điểm, số người cần.",
+    tech: [["Must-have, nice-to-have", "Kỹ năng bắt buộc phải có; kỹ năng cộng điểm có thì tốt."], "Sửa JD chỉ tính lại JD đó"],
+    why: ["Yêu cầu tách mục thì chấm được bằng công thức, và giải thích được vì sao."], alt: [] },
+  { id: "t0", x: 185, y: 400, s: "funnel0", l: "T0 · Thời gian", sub: "SQL", f: ["1n"], where: "configs/matching.toml",
+    what: "Bước lọc rẻ nhất, làm đầu tiên: chỉ giữ CV nộp trong khoảng thời gian gần đây.",
+    tech: ["Lọc trên ngày nộp đã đánh chỉ mục"],
+    why: ["Bớt CV từ sớm thì các bước sau nhanh hơn hẳn.", "Tìm trên cả kho nhiều năm làm kết quả loãng: kỹ năng phổ biến khớp với quá nhiều CV."], alt: [] },
+  { id: "t1", x: 300, y: 400, s: "funnel1", l: "T1 · Từ khóa", sub: "BM25 · FTS5", f: ["1n"], where: "src/screening_matching/matching/fts.py",
+    what: "Tìm CV có nhắc tới kỹ năng của JD, kể cả các cách viết khác. Bước này chạy được cả trên CV chưa được model đọc.",
+    tech: [["BM25", "Cách xếp hạng tìm kiếm kinh điển: từ khóa hiếm mà xuất hiện nhiều trong CV thì điểm cao. Nhanh, không cần model."], ["Đổi ký hiệu trước khi đánh chỉ mục", "Bộ tách từ coi + # . là dấu ngắt, nên C++ và C bị gộp làm một. Đổi C++ thành cpp, C# thành csharp, .NET thành dotnet, ở cả lúc lưu lẫn lúc tìm."], "Chỉ đánh chỉ mục phần kinh nghiệm và kỹ năng"],
+    why: ["Chọn ra CV cũ nào đáng cho model đọc, thay vì đọc cả kho.", "Bỏ danh tính và học vấn khỏi chỉ mục để không khớp nhầm."], alt: [] },
+  { id: "lazy", x: 357, y: 300, s: "hourglass", l: "Đọc bổ sung", sub: "theo JD", f: ["1n"], where: "lazy_queue",
+    what: "CV cũ lọt qua bước tìm từ khóa mà chưa được model đọc thì xếp hàng chờ đọc. Shortlist hiện ngay từ những CV đã đọc, rồi bổ sung dần.",
+    tech: ["Giới hạn số CV mỗi JD", ["Gộp việc trùng", "Nhiều JD cùng cần một CV thì CV đó chỉ được đọc một lần."]],
+    why: ["Đọc cả kho cũ mất nhiều ngày; recruiter không phải chờ.", "Chỉ tốn GPU cho CV có khả năng hợp."], alt: [] },
   { id: "t2", x: 440, y: 400, s: "funnel2", l: "T2 · Chấm điểm", sub: "heuristic", f: ["1n"], where: "src/screening_matching/matching/scoring.py",
-    what: "Chấm mọi CV đã có IR bằng phép nhân ma trận, lưu điểm từng thành phần và bằng chứng.",
-    tech: ["Ma trận thưa CV × kỹ năng", ["Cổng must-have", "Thiếu kỹ năng bắt buộc thì điểm bằng 0. Cài bằng một phép mask trên ma trận."], "Nice-to-have, cấp bậc, địa điểm", ["Số năm bão hòa", "Điểm số năm dừng tăng khi đạt yêu cầu, để không thưởng thâm niên, vốn là proxy của tuổi."]],
-    why: ["Mỗi điểm tách được thành phần, recruiter thấy vì sao.", "Đủ nhanh để chấm lại toàn bộ khi đổi trọng số.", "Trên lớp S: NDCG@10 0,888, so với 0,325 của BM25 thuần."],
-    alt: ["Bi-encoder, cross-encoder: để giai đoạn 2, so với baseline này."],
-    m: [["0,888", "NDCG@10, IR gốc"], ["0,805", "NDCG@10, IR trích xuất"]] },
-  { id: "cache", x: 590, y: 400, s: "db", l: "match_topk", sub: "top 500/JD", f: ["1n", "n1", "mn"], where: "src/screening_matching/matching/topk.py",
-    what: "Top 500 ứng viên mỗi JD được tính sẵn, kèm điểm thành phần. Truy vấn của recruiter chỉ đọc bảng này.",
-    tech: [["Khóa sha256 theo từng bước", "text_key → extract_key → norm_key → match_key. Đổi gì thì chỉ bước đó trở đi bị làm lại."], "Cờ dirty", "Đối soát hằng đêm"],
-    why: ["Đổi trọng số chỉ chấm lại T2, không trích xuất lại.", "Đọc cache nhanh hơn ~20 lần so với chấm lại mỗi truy vấn."],
-    alt: [], m: [["0,66 ms", "server p50, có cache"], ["14,7 ms", "chấm lại, không cache"]] },
-  { id: "n1", x: 790, y: 400, s: "bolt", l: "N–1 · CV mới", sub: "× 50 JD", f: ["n1"], where: "src/screening_matching/matching/n1.py",
-    what: "IR của CV mới xong thì chấm ngay với mọi JD đang mở, và chèn vào top-K của JD nào đủ điểm.",
-    tech: ["~50 phép chấm mỗi CV"], why: ["Recruiter thấy CV mới trong shortlist sau vài giây, không phải chờ batch."],
-    alt: [], m: [["14,8 s", "p95 từ lúc nộp, giờ cao điểm"], ["333 ms", "chấm và ghi"]] },
+    what: "Chấm mọi CV đã đọc bằng một công thức rõ ràng, và lưu điểm của từng phần để giải thích.",
+    tech: [["Ma trận thưa CV × kỹ năng", "Mỗi hàng là một CV, mỗi cột là một kỹ năng. Chấm cả kho chỉ bằng vài phép nhân ma trận."], ["Cổng must-have", "Thiếu kỹ năng bắt buộc thì điểm bằng 0."], "Cộng điểm nice-to-have, cấp bậc, địa điểm", ["Số năm có trần", "Đủ số năm yêu cầu thì thôi cộng. Thâm niên không được thưởng mãi, vì như thế là gián tiếp chấm theo tuổi."]],
+    why: ["Mỗi điểm tách được thành phần, nên recruiter thấy vì sao.", "Đủ nhanh để chấm lại toàn bộ mỗi khi đổi trọng số.", "Xếp hạng đúng hơn hẳn tìm từ khóa đơn thuần."],
+    alt: ["Model embedding hoặc reranker: để giai đoạn sau, so với cách chấm này."] },
+  { id: "cache", x: 590, y: 400, s: "db", l: "match_topk", sub: "điểm tính sẵn", f: ["1n", "n1", "mn"], where: "src/screening_matching/matching/topk.py",
+    what: "Danh sách ứng viên tốt nhất của mỗi JD được tính trước và lưu lại. Recruiter hỏi thì chỉ việc đọc ra.",
+    tech: [["Khóa băm theo từng bước", "Mỗi bước có một mã băm tính từ đầu vào và cấu hình của nó. Đổi chỗ nào thì chỉ bước đó và các bước sau phải tính lại."], "Cờ cần tính lại", "Đối soát hằng đêm"],
+    why: ["Đổi trọng số thì chỉ chấm lại, không bắt model đọc lại CV.", "Đọc bảng tính sẵn nhanh hơn nhiều so với chấm lại mỗi lần hỏi."], alt: [] },
+  { id: "n1", x: 790, y: 400, s: "bolt", l: "N–1 · CV mới", sub: "mọi JD", f: ["n1"], where: "src/screening_matching/matching/n1.py",
+    what: "CV mới đọc xong là chấm ngay với tất cả JD đang mở, rồi chen vào danh sách của JD nào nó đủ điểm.",
+    tech: ["Chấm trực tiếp, không chạy lại phễu"], why: ["CV mới vào shortlist sau vài giây, không phải chờ chạy theo lô."], alt: [] },
 
-  { id: "bpmn", x: 150, y: 595, s: "flow", l: "BPMN simulator", sub: "3 process", f: ["n1", "1n", "mn"], where: "processes/*.bpmn20.xml",
-    what: "Điều phối ba luồng bằng 3 process BPMN 2.0: tiếp nhận CV, sàng lọc theo JD, phân bổ định kỳ.",
-    tech: ["Start, end, external worker task, user task, timer, boundary error", "REST theo hình dạng Flowable", "Retry rồi dead-letter", "Biến process chỉ chứa ID"],
-    why: ["Hệ thống thật sẽ chạy trên Flowable; file XML có namespace Flowable để import thẳng.", "Engine tối giản chạy trong Python, đồng hồ tua nhanh được để demo một ngày trong 5 phút."],
-    alt: ["Flowable thật ngay từ đầu: PoC chưa có môi trường Flowable."],
-    m: [["113", "instance hoàn tất, e2e"], ["0", "job còn kẹt"]] },
+  { id: "bpmn", x: 150, y: 595, s: "flow", l: "BPMN simulator", sub: "3 quy trình", f: ["n1", "1n", "mn"], where: "processes/*.bpmn20.xml",
+    what: "Điều phối các bước bằng sơ đồ quy trình chuẩn: tiếp nhận CV, sàng lọc theo JD, phân bổ định kỳ.",
+    tech: [["BPMN 2.0", "Chuẩn vẽ quy trình nghiệp vụ. Cùng một sơ đồ vừa để người đọc vừa để máy chạy."], ["Service task, user task, timer", "Việc máy làm, việc người duyệt, và việc chạy theo giờ."], "Thử lại rồi đưa vào hàng chờ lỗi", ["Biến quy trình chỉ chứa mã", "Quy trình chỉ giữ mã CV, không giữ nội dung CV."]],
+    why: ["Hệ thống thật sẽ chạy trên Flowable. File sơ đồ cùng định dạng nên mang sang được.", "Bản mô phỏng chạy trong Python và tua nhanh được đồng hồ, xem cả ngày trong vài phút."],
+    alt: ["Dựng Flowable thật ngay: PoC chưa có môi trường Flowable."] },
   { id: "mn", x: 440, y: 595, s: "graph", l: "Phân bổ M–N", sub: "min-cost flow", f: ["mn"], where: "src/screening_matching/matching/assign.py",
-    what: "Theo timer hằng ngày: gán ứng viên cho JD để tổng điểm lớn nhất. Mỗi JD tối đa cap_j người, mỗi người tối đa 1 JD.",
-    tech: [["Min-cost flow (OR-Tools)", "Bài toán luồng trên đồ thị thưa lấy từ match_topk; cho lời giải tối ưu chính xác."], "LSA và CP-SAT để đối chiếu"],
-    why: ["Cả 27 ô lưới đều cho cùng tổng điểm với LSA và CP-SAT, tức là tối ưu.", "Ô lớn nhất (100k cạnh) giải trong 125 ms; CP-SAT mất 13 s."],
-    alt: ["GA, simulated annealing: không cần khi lời giải chính xác đã dưới 1 giây.", "CP-SAT làm mặc định: chỉ đáng dùng khi có ràng buộc phụ như quota."],
-    m: [["125 ms", "ô lớn nhất"], ["0", "chênh tổng điểm giữa 3 solver"]] },
+    what: "Mỗi ngày ghép nhiều ứng viên với nhiều JD sao cho tổng điểm cao nhất. Mỗi JD không nhận quá số người cần, mỗi người vào tối đa một JD.",
+    tech: [["Min-cost flow (OR-Tools)", "Biến bài toán ghép thành dòng chảy trên đồ thị. Thuật toán tìm ra cách ghép tốt nhất, chính xác."], ["Đối chiếu bằng solver khác", "Chạy thêm thuật toán Hungarian và CP-SAT trên cùng dữ liệu để chắc kết quả đúng."]],
+    why: ["Ra lời giải tốt nhất, không phải gần đúng.", "Nhanh, vì chỉ xét các cặp đã có trong bảng điểm tính sẵn."],
+    alt: ["Thuật toán di truyền, simulated annealing: thừa khi đã có lời giải chính xác và nhanh.", "CP-SAT làm mặc định: chỉ đáng dùng khi có ràng buộc phụ như hạn ngạch."] },
   { id: "api", x: 640, y: 595, s: "server", l: "Search API", sub: "FastAPI", f: ["1n"], where: "src/screening_matching/api/",
-    what: "Recruiter truy vấn ứng viên của một JD hoặc việc phù hợp với một CV; API đọc cache và trả JSON gọn.",
-    tech: ["Nhiều worker uvicorn", "orjson", "Header tách thời gian DB và tổng", "Không trả trường danh tính"],
-    why: [["p99 9 ms ở 800 RPS", "Đo bằng bộ sinh tải open-loop: request phát theo lịch cố định và latency tính từ lịch, nên server chậm thì thời gian chờ được tính đủ."], "Điểm gãy nằm giữa 800 và 1.600 RPS, cao hơn nhu cầu nhiều bậc."],
-    alt: [], m: [["9 ms", "p99, 800 RPS"], ["800–1.600", "RPS điểm gãy"]] },
-  { id: "ui", x: 800, y: 595, s: "screen", l: "Demo UI", sub: "6 màn hình", f: ["1n", "mn"], where: "ui/",
-    what: "Xem luồng chạy trực tiếp trên sơ đồ BPMN, theo dấu một CV, shortlist, phân bổ, hộp việc và vận hành.",
-    tech: ["React + TypeScript", "bpmn-js", "ECharts", ["SSE", "Server đẩy sự kiện job và process về trình duyệt qua một kết nối HTTP mở, không cần polling."]],
-    why: ["Sơ đồ trên màn hình chính là file sẽ chạy trong Flowable.", "Chế độ replay chạy không cần GPU."],
-    alt: [], m: [["6", "màn hình"]] },
+    what: "Recruiter hỏi “JD này có ai hợp” hoặc “CV này hợp việc nào”. API đọc bảng tính sẵn và trả về.",
+    tech: ["FastAPI, nhiều worker uvicorn", ["orjson", "Thư viện đổi dữ liệu sang JSON rất nhanh."], "Không trả thông tin danh tính", ["Đo tải open-loop", "Gửi request theo lịch cố định, không chờ server trả lời mới gửi tiếp. Server chậm thì thời gian chờ được tính đủ."]],
+    why: ["Phần nặng đã làm trước, API chỉ còn việc đọc."], alt: [] },
+  { id: "ui", x: 800, y: 595, s: "screen", l: "Demo UI", sub: "React", f: ["1n", "mn"], where: "ui/",
+    what: "Xem luồng chạy ngay trên sơ đồ quy trình, lần theo một CV qua từng bước, xem shortlist và kết quả phân bổ.",
+    tech: ["React, TypeScript", ["bpmn-js", "Thư viện vẽ sơ đồ BPMN trên trình duyệt."], "ECharts", ["SSE", "Server chủ động đẩy sự kiện về trình duyệt qua một kết nối mở, trình duyệt không phải hỏi liên tục."]],
+    why: ["Sơ đồ trên màn hình chính là file sẽ chạy trong Flowable.", "Chạy được ở chế độ phát lại, không cần GPU."], alt: [] },
   { id: "rec", x: 960, y: 595, s: "person", l: "Recruiter duyệt", sub: "user task", f: ["1n", "mn"], where: "review_decisions",
-    what: "Người duyệt shortlist và duyệt phân bổ. Hệ thống gợi ý, người quyết định.",
-    tech: ["Không auto-reject", "Ghi mọi quyết định và lý do ghi đè", "Mở danh tính ghi audit_log"],
-    why: ["Ứng viên không được chọn vẫn ở trạng thái chưa xử lý, không bị loại tự động."], alt: [], m: [] },
+    what: "Người duyệt shortlist và kết quả phân bổ. Hệ thống gợi ý, người quyết định.",
+    tech: ["Không tự động loại ai", "Ghi lại mọi quyết định và lý do ghi đè"],
+    why: ["Ứng viên không được chọn chỉ ở trạng thái “chưa xử lý”, không bị máy loại."], alt: [] },
 
-  { id: "keys", x: 150, y: 750, s: "key", l: "Manifest, tái lập", sub: "sha256", f: [], where: "configs/manifest.json",
-    what: "Mỗi lần chạy ghi sha256 của model, prompt, schema, trọng số và code; kết quả nào cũng truy được về cấu hình sinh ra nó.",
-    tech: [["Chế độ audit", "1 slot, không prefix cache, nhiệt độ 0: chạy lại ra đúng từng byte."], ["Chế độ throughput", "4 slot, có prefix cache: nhanh hơn, nhưng thứ tự batch làm output lệch nhẹ giữa các lần."]],
-    why: ["Khi có khiếu nại, chạy lại đúng CV đó ở chế độ audit để có bằng chứng."],
-    alt: [], m: [["100%", "trùng byte, audit"], ["80%", "trùng byte, throughput"]] },
+  { id: "keys", x: 150, y: 750, s: "key", l: "Tái lập", sub: "manifest · sha256", f: [], where: "configs/manifest.json",
+    what: "Mỗi lần chạy ghi lại mã băm của model, prompt, schema, trọng số và code. Kết quả nào cũng truy ngược được về đúng cấu hình đã tạo ra nó.",
+    tech: [["Manifest", "Một file liệt kê đủ mọi thứ ảnh hưởng tới kết quả."], ["Chế độ audit", "Đọc từng CV một, không dùng cache: chạy lại cho ra đúng từng ký tự."], ["Chế độ throughput", "Đọc nhiều CV cùng lúc, có cache: nhanh hơn, đổi lại kết quả có thể lệch nhẹ giữa các lần."]],
+    why: ["Khi có khiếu nại, chạy lại đúng CV đó ở chế độ audit để có bằng chứng."], alt: [] },
   { id: "bias", x: 440, y: 750, s: "scale", l: "Kiểm thử thiên lệch", sub: "cặp phản thực", f: [], where: "benchmarks/bias_test.py",
-    what: "Hai CV giống hệt nhau, chỉ khác tên (giới, dân tộc), năm sinh, quê quán hoặc template. Điểm và hạng phải bằng nhau.",
-    tech: [["Impact ratio", "Tỷ lệ được chọn của nhóm thấp nhất chia cho nhóm cao nhất. Dưới 0,8 là dấu hiệu bất lợi (quy tắc 4/5)."], "Đo cả ở bước trích xuất"],
-    why: ["Kiểm ở cả hai tầng: bộ chấm và model đọc CV."], alt: [],
-    m: [["1,0", "impact ratio, mức chấm"], ["≥ 0,96", "qua trích xuất"]] },
+    what: "Tạo hai CV giống hệt nhau, chỉ khác tên, năm sinh, quê quán hoặc kiểu trình bày. Điểm và thứ hạng của hai CV phải bằng nhau.",
+    tech: [["Impact ratio", "Tỷ lệ được chọn của nhóm thấp nhất chia cho nhóm cao nhất. Dưới 0,8 là dấu hiệu nhóm đó bị bất lợi."], "Kiểm cả bước đọc CV lẫn bước chấm"],
+    why: ["Thiên lệch có thể lọt vào từ model đọc CV, không chỉ từ công thức chấm."], alt: [] },
   { id: "tele", x: 700, y: 750, s: "pulse", l: "Telemetry", sub: "jsonl", f: [], where: "benchmarks/telemetry.jsonl",
-    what: "Mỗi request ghi số token, thời gian, tỷ lệ trúng cache; không ghi text CV.",
-    tech: [["TTFT, TPOT", "Thời gian tới token đầu, và thời gian cho mỗi token sau đó."], ["KV cache hit", "Phần prompt lấy lại từ cache thay vì tính lại."]],
-    why: ["Số đo của mọi bảng trong SPEC đều sinh lại được từ đây."], alt: [],
-    m: [["0,60–0,71", "KV cache hit"], ["17,6 ms", "TPOT ở 4 slot"]] },
+    what: "Mỗi lần gọi model ghi lại số token, thời gian và mức dùng lại cache. Không ghi nội dung CV.",
+    tech: [["TTFT, TPOT", "Thời gian chờ chữ đầu tiên, và thời gian cho mỗi chữ sau đó."], ["Tỷ lệ trúng cache", "Phần prompt được dùng lại thay vì tính lại."]],
+    why: ["Mọi bảng số trong SPEC đều dựng lại được từ nhật ký này."], alt: [] },
 ];
 
 const E = [
   ["gen", "cv"], ["cv", "parse"], ["parse", "queue"], ["queue", "slm"], ["slm", "validate"], ["validate", "norm"],
   ["norm", "vault"], ["vault", "db"], ["norm", "n1"], ["n1", "cache"], ["jd", "t0"], ["t0", "t1"], ["t1", "t2"],
   ["t1", "lazy", "dash", "M300 380 V312 Q300 300 312 300 H331"],
-  ["lazy", "queue", "dash", "M357 274 V152 Q357 140 369 140 H386"], ["t2", "cache"], ["cache", "api"], ["cache", "mn"],
-  ["api", "ui"], ["ui", "rec"], ["mn", "rec", "dash", "M440 567 V557 Q440 545 452 545 H948 Q960 545 960 557 V568"],
+  ["lazy", "queue", "dash", "M357 274 V152 Q357 140 369 140 H386"],
+  ["t2", "cache"], ["cache", "api"], ["cache", "mn"], ["api", "ui"], ["ui", "rec"],
+  ["mn", "rec", "dash", "M440 567 V557 Q440 545 452 545 H948 Q960 545 960 557 V568"],
   ["db", "t2", "", "M1100 146 V225 Q1100 237 1088 237 H452 Q440 237 440 249 V386"],
   ["bpmn", "cv", "dash", "M128 567 V152 Q128 140 140 140 H162"],
   ["bpmn", "jd", "dash"], ["bpmn", "mn", "dash"],
@@ -264,17 +242,19 @@ const E = [
 const FLOWS = { n1: "N–1 · CV mới", "1n": "1–N · JD mới", mn: "M–N · phân bổ" };
 
 const OVERVIEW = {
-  l: "Toàn hệ thống", s: "flow", where: "SPEC.md",
-  what: "CV được trích xuất một lần bằng model nhỏ trên GPU, chuẩn hóa, rồi chấm điểm với mọi JD và lưu sẵn. Recruiter chỉ đọc kết quả đã tính.",
-  tech: [["N–1", "Một CV mới, chấm với mọi JD đang mở."], ["1–N", "Một JD mới hoặc sửa, lọc qua phễu T0 → T1 → T2 trong cả kho."], ["M–N", "Mỗi ngày, gán nhiều ứng viên cho nhiều JD sao cho tổng điểm lớn nhất."]],
-  why: ["Phần đắt (đọc CV bằng model) làm một lần; phần rẻ (chấm điểm) làm lại bao nhiêu lần cũng được.", "Mọi tầng chạy trên một máy Windows có GPU AMD 16 GB, dữ liệu tổng hợp."],
-  alt: [], m: [["27", "CV/phút trích xuất"], ["0,888", "NDCG@10"], ["9 ms", "p99 API"], ["125 ms", "giải M–N"]],
+  l: "Toàn hệ thống", s: "flow", lane: 3, where: "SPEC.md",
+  what: "Đọc CV là việc tốn kém nên chỉ làm một lần, bằng một model nhỏ trên GPU. Chấm điểm thì rẻ, tính lại bao nhiêu lần cũng được, và kết quả được lưu sẵn để recruiter đọc ngay.",
+  tech: [["N–1", "Một CV mới, chấm với mọi JD đang mở."], ["1–N", "Một JD mới hoặc vừa sửa, lọc qua phễu T0 → T1 → T2 trên cả kho."], ["M–N", "Mỗi ngày ghép nhiều ứng viên với nhiều JD sao cho tổng điểm cao nhất."]],
+  why: ["Mọi thứ chạy trên một máy Windows có GPU AMD, với dữ liệu tổng hợp.", "Điểm nào cũng giải thích được bằng các thành phần và đoạn trích từ CV."],
+  alt: [],
 };
 
 const map = document.getElementById("map");
 const panel = document.getElementById("panel");
+const tip = document.getElementById("tip");
 const byId = Object.fromEntries(N.map((n) => [n.id, n]));
-let pinned = null;
+const laneOf = (n) => LANES.findIndex((l) => n.y >= l.y && n.y < l.y + l.h);
+let current = null;
 
 function el(tag, attrs, parent) {
   const node = document.createElementNS(NS, tag);
@@ -295,30 +275,29 @@ function clip(a, b, r) {
 function drawMap() {
   const defs = el("defs", {}, map);
   const marker = el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
-  el("path", { d: "M0 0 L10 5 L0 10 Z", fill: "#859491" }, marker);
-  for (const lane of LANES) {
-    const g = el("g", { class: "lane" }, map);
+  el("path", { d: "M0 0 L10 5 L0 10 Z", fill: "#aab3bf" }, marker);
+  LANES.forEach((lane, i) => {
+    const g = el("g", { class: `lane l${i}` }, map);
     el("rect", { x: 8, y: lane.y, width: 1204, height: lane.h, rx: 12 }, g);
     el("text", { x: 24, y: lane.y + 22 }, g).textContent = lane.label;
-  }
+  });
   for (const [from, to, style, d] of E) {
-    const a = byId[from], b = byId[to];
     let path = d;
     if (!path) {
-      const [x1, y1, x2, y2] = clip(a, b, 40);
+      const [x1, y1, x2, y2] = clip(byId[from], byId[to], 40);
       path = `M${x1} ${y1} L${x2} ${y2}`;
     }
     el("path", { d: path, class: `edge ${style || ""}`, "marker-end": "url(#arrow)", "data-a": from, "data-b": to }, map);
   }
   for (const n of N) {
-    const g = el("g", { class: "node", transform: `translate(${n.x} ${n.y})`, "data-id": n.id, tabindex: "0" }, map);
+    const g = el("g", { class: `node l${laneOf(n)}`, transform: `translate(${n.x} ${n.y})`, "data-id": n.id, tabindex: "0" }, map);
     g.innerHTML = SHAPES[n.s] + `<text class="label" y="50">${n.l}</text><text class="sub" y="65">${n.sub}</text>` +
-      (n.tag ? `<text class="tag" y="-36">${n.tag}</text>` : "");
+      (n.tag ? `<text class="tag ${n.tag.toLowerCase()}" y="-36">${n.tag}</text>` : "");
+    // Panel giữ nút vừa rê, để người đọc đưa chuột sang panel mà nội dung không mất.
     g.addEventListener("mouseenter", () => show(n.id));
-    g.addEventListener("mouseleave", () => show(pinned));
     g.addEventListener("focus", () => show(n.id));
-    g.addEventListener("click", () => { pinned = pinned === n.id ? null : n.id; mark(); show(pinned ?? n.id); });
   }
+  map.addEventListener("click", (e) => { if (!e.target.closest(".node")) show(null); });
 }
 
 function highlight(ids) {
@@ -333,26 +312,23 @@ function neighbours(id) {
   return ids;
 }
 
-function mark() {
-  for (const g of map.querySelectorAll(".node")) g.classList.toggle("pin", g.dataset.id === pinned);
-}
-
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const item = (t) => Array.isArray(t) ? `${esc(t[0])}<span class="info" data-tip="${esc(t[1])}">i</span>` : esc(t);
+const list = (title, items, cls = "") => items.length ? `<h3>${title}</h3><ul class="${cls}">${items.map((t) => `<li>${item(t)}</li>`).join("")}</ul>` : "";
 
 function show(id) {
+  current = id;
   const n = id ? byId[id] : OVERVIEW;
   tip.style.display = "none";
   highlight(id ? neighbours(id) : new Set());
-  const icon = `<svg width="64" height="64" viewBox="-34 -34 68 68"><g class="node hot">${SHAPES[n.s]}</g></svg>`;
+  const lane = id ? laneOf(n) : n.lane;
+  const icon = `<svg width="64" height="64" viewBox="-34 -34 68 68"><g class="node l${lane}">${SHAPES[n.s]}</g></svg>`;
   panel.innerHTML = `
     <div class="ptitle">${icon}<h2>${esc(n.l)}</h2></div>
     <p class="where">${esc(n.where)}</p>
     <p class="what">${esc(n.what)}</p>
-    ${n.m.length ? `<div class="metrics">${n.m.map(([v, l]) => `<div class="metric"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
-    <h3>Kỹ thuật</h3><ul class="tech">${n.tech.map((t) => `<li>${item(t)}</li>`).join("")}</ul>
-    <h3>Vì sao chọn</h3><ul>${n.why.map((t) => `<li>${item(t)}</li>`).join("")}</ul>
-    ${n.alt.length ? `<h3>Không chọn</h3><ul class="alt">${n.alt.map((t) => `<li>${item(t)}</li>`).join("")}</ul>` : ""}`;
+    ${list("Kỹ thuật", n.tech, "tech")}${list("Vì sao chọn", n.why)}${list("Không chọn", n.alt, "alt")}
+    ${id ? "" : `<p class="hint">Rê chuột vào một nút để xem nó làm gì. Bấm vào chỗ trống trên sơ đồ để quay lại đây.</p>`}`;
 }
 
 function drawFlows() {
@@ -362,13 +338,13 @@ function drawFlows() {
     chip.className = "chip";
     chip.textContent = label;
     const ids = new Set(N.filter((n) => n.f.includes(key)).map((n) => n.id));
-    chip.addEventListener("mouseenter", () => { chip.classList.add("on"); highlight(ids); });
-    chip.addEventListener("mouseleave", () => { chip.classList.remove("on"); show(pinned); });
+    chip.addEventListener("mouseenter", () => highlight(ids));
+    chip.addEventListener("mouseleave", () => show(current));
     box.append(chip);
   }
 }
 
-const tip = document.getElementById("tip");
+// Tooltip là một phần tử fixed, để không bị panel cuộn cắt mất.
 panel.addEventListener("mouseover", (e) => {
   const icon = e.target.closest(".info");
   if (!icon) return;
