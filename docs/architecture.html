@@ -59,6 +59,9 @@ aside { border-left: 1px solid var(--line); background: var(--card); padding: 24
 .tag.gpu { fill: #c2410c; } .tag.cpu { fill: #0f766e; }
 .node:hover .shape, .node.hot .shape { fill: var(--soft); }
 .node.pin .shape { stroke-width: 2.2; }
+/* Bấm chuột không vẽ khung focus của trình duyệt; dùng bàn phím (Tab) thì viền hình đậm lên thay cho khung. */
+.node:focus { outline: none; }
+.node:focus-visible .shape { stroke-width: 2.2; fill: var(--soft); }
 svg.dim .node:not(.hot) { opacity: .3; }
 svg.dim .edge:not(.hot) { opacity: .2; }
 
