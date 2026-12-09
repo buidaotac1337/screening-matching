@@ -282,6 +282,109 @@ Bật `PRAGMA journal_mode=WAL`. Mọi bảng tra cứu nóng đều có index p
 | `audit_log` | `ts, actor, action, object_ref, manifest_hash` | Append-only, không chứa PII |
 | `gt_cv_profile`, `gt_jd_requirements`, `gt_pair_relevance`, `noise_manifest` | | Ground truth. **Pipeline không được đọc**, chỉ module đánh giá được đọc |
 
+#### 4B.1 Chạy cạnh DB của khách: DB chấm điểm riêng
+
+Khi khách đã có DB CV, DB này **không thay DB gốc** mà chạy cạnh nó, chỉ để chấm điểm:
+
+- **DB gốc** giữ hồ sơ, file, text, danh tính và việc tìm kiếm. Tìm kiếm trả về `cv_id` của DB gốc.
+- **DB chấm điểm** giữ IR đã trích xuất, yêu cầu JD và điểm tính sẵn, khóa bằng **chính `cv_id`
+  và `jd_id` của DB gốc**. Không cần bảng ánh xạ id.
+- Hai DB được **backfill dần**: CV mới đi ngay, kho cũ đi theo con trỏ từ mới đến cũ, CV lọt kết quả
+  tìm kiếm mà chưa có IR thì được trích xuất lazy (§2.3).
+
+**Bảng bắt buộc để chấm.** T2 chỉ đọc 4 trường của IR CV: `skills`, `experiences` (chỉ `months` và
+`skills` của từng công việc), `seniority`, `location`. Từ JD, T2 đọc `must_have`, `nice_to_have`,
+`min_years`, `seniority`, `location`, `remote_ok`. Các bảng dưới đây đủ cho T2, N–1 và đọc top-K:
+
+```sql
+-- Liên kết với DB gốc: một dòng cho mỗi CV đã biết. Không chứa PII.
+CREATE TABLE cv_source (
+    cv_id         TEXT PRIMARY KEY,  -- id CV ở DB gốc, ổn định, không phải email hay số điện thoại
+    submitted_at  TEXT NOT NULL,     -- ISO-8601 UTC; T0 lọc theo cửa sổ thời gian
+    source_hash   TEXT NOT NULL,     -- băm nội dung (hoặc updated_at) ở DB gốc, để biết CV đã đổi
+    synced_at     TEXT NOT NULL
+) STRICT;
+CREATE INDEX cv_source_submitted ON cv_source (submitted_at);
+
+-- IR đã chuẩn hóa: đầu vào duy nhất của T2. Không chứa trường danh tính (§4K).
+CREATE TABLE ir_scoring (
+    cv_id         TEXT PRIMARY KEY REFERENCES cv_source (cv_id) ON DELETE CASCADE,
+    ir_json       TEXT NOT NULL,
+    extract_key   TEXT NOT NULL,     -- H(source_hash, manifest trích xuất)
+    norm_key      TEXT NOT NULL,     -- H(extract_key, bảng alias kỹ năng)
+    extracted_at  TEXT NOT NULL
+) STRICT;
+
+-- JD đang tuyển, lấy từ DB gốc.
+CREATE TABLE jd_requirements (
+    jd_id     TEXT PRIMARY KEY,      -- id JD ở DB gốc
+    req_json  TEXT NOT NULL,
+    cap       INTEGER NOT NULL CHECK (cap > 0),
+    status    TEXT NOT NULL CHECK (status IN ('open', 'closed')),
+    jd_key    TEXT NOT NULL
+) STRICT;
+
+-- Điểm tính sẵn; giống bảng hiện tại, chỉ đổi khóa ngoại.
+CREATE TABLE match_topk (
+    jd_id            TEXT NOT NULL REFERENCES jd_requirements (jd_id) ON DELETE CASCADE,
+    cv_id            TEXT NOT NULL REFERENCES cv_source (cv_id) ON DELETE CASCADE,
+    score            REAL NOT NULL,
+    components_json  TEXT NOT NULL,
+    match_key        TEXT NOT NULL,  -- H(norm_key, jd_key, trọng số)
+    computed_at      TEXT NOT NULL,
+    PRIMARY KEY (jd_id, score DESC, cv_id)
+) STRICT, WITHOUT ROWID;
+CREATE UNIQUE INDEX match_topk_cv_jd ON match_topk (cv_id, jd_id);
+
+-- Một hàng đợi trích xuất cho cả ba nguồn: CV mới, backfill và lazy. Khử trùng theo cv_id.
+CREATE TABLE extract_queue (
+    cv_id         TEXT PRIMARY KEY REFERENCES cv_source (cv_id) ON DELETE CASCADE,
+    reason        TEXT NOT NULL CHECK (reason IN ('new', 'lazy', 'backfill')),
+    priority      INTEGER NOT NULL,  -- new < lazy < backfill
+    requested_by  TEXT,              -- jd_id với lazy
+    status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'done', 'failed')),
+    attempts      INTEGER NOT NULL DEFAULT 0,
+    enqueued_at   TEXT NOT NULL
+) STRICT;
+CREATE INDEX extract_queue_pending ON extract_queue (status, priority, enqueued_at);
+
+-- Con trỏ backfill để chạy tiếp sau khi dừng: đi từ CV mới nhất về cũ.
+CREATE TABLE sync_cursor (
+    name               TEXT PRIMARY KEY,  -- 'cv_backfill'
+    last_submitted_at  TEXT NOT NULL,
+    last_cv_id         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL
+) STRICT;
+```
+
+**Thêm khi dùng tính năng tương ứng:** `assignments` cho M–N; `extraction_runs` để tái lập và
+truy lại output thô của model (§4I); `audit_log` để ghi ai xem gì và hệ thống đã gợi ý gì (§4K,
+nên có khi chạy thật); `review_decisions` nếu việc duyệt nằm ở hệ thống này thay vì Flowable.
+
+**Không cần ở DB chấm điểm**, vì DB gốc đã giữ:
+
+| Bảng PoC | Lý do bỏ |
+|---|---|
+| `documents` | Thay bằng `cv_source`; file và đường dẫn ở DB gốc. |
+| `doc_text` | Text lấy từ DB gốc lúc trích xuất (cả để kiểm bằng chứng), không giữ bản sao. |
+| `doc_fts`, `fts_order` | Tìm kiếm (T1) chạy ở DB gốc và trả `cv_id`. |
+| `identity_vault` | Danh tính ở DB gốc; giao diện hiển thị theo `cv_id`. DB chấm điểm không có PII. |
+| `stage_state`, `lazy_queue` | Khóa băm nằm ngay trên từng dòng (`extract_key`, `norm_key`, `match_key`); hàng đợi gộp vào `extract_queue`. |
+
+**Đồng bộ và invalidation:**
+
+- CV mới hoặc đổi ở DB gốc (`source_hash` khác): upsert `cv_source`, đưa vào `extract_queue` với
+  `reason = 'new'`. Trích xuất xong thì ghi `ir_scoring` rồi chạy N–1.
+- CV bị xóa hoặc rút đồng ý ở DB gốc: xóa dòng `cv_source`; `ON DELETE CASCADE` dọn IR, điểm và hàng
+  đợi. Vì vậy cần một nguồn báo xóa từ DB gốc (§7).
+- JD đổi (`jd_key` khác): chấm lại từ `ir_scoring`, không trích xuất lại.
+- Đổi trọng số hoặc bảng alias: `match_key`/`norm_key` lệch, chỉ chấm lại.
+- 1–N: tìm kiếm ở DB gốc trả `cv_id`. CV đã có IR được chấm ngay; CV chưa có thì vào
+  `extract_queue` với `reason = 'lazy'`, tối đa `lazy_cap_per_jd`, rồi đi qua N–1.
+
+**Dung lượng:** trên DB mock, `ir_json` trung bình ~1,3 KB, dòng `match_topk` ~0,3 KB. Với 400k CV,
+`ir_scoring` cỡ 0,5–0,6 GB, còn `match_topk` (số JD mở × K) chỉ vài MB.
+
 ### 4C. Trích xuất bằng SLM
 
 **Engine:** `llama-server`, backend Vulkan (§1.3). Model GGUF nằm ngoài repo (`models_dir` trong `configs/local.toml`) và được kiểm sha256 trước mỗi lần chạy.
@@ -936,6 +1039,9 @@ Mọi số liệu trong file sinh ra đều phải lấy từ kết quả đo. K
 - [ ] Tỷ lệ VN/EN thật là bao nhiêu? Có CV scan không?
 - [ ] Số lượng thật: kho, CV/ngày, số JD mở, số suất mỗi JD.
 - [ ] Ứng viên được ứng tuyển tối đa mấy vị trí cùng lúc (để đặt `max_jobs_per_cv`)?
+- [ ] Nếu chạy cạnh DB của khách (§4B.1): `cv_id`, `jd_id` có ổn định và không chứa PII không? Có
+      `updated_at` hoặc hash để biết CV đổi không? Có nguồn báo CV bị xóa hoặc rút đồng ý không?
+- [ ] Tìm kiếm ở DB gốc trả được danh sách `cv_id` kèm thứ hạng cho một JD không, và nhanh cỡ nào?
 
 **Pháp lý**
 
